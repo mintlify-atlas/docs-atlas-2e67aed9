@@ -1,0 +1,175 @@
+---
+title: "How AI-DLC works: an adaptive three-phase workflow"
+description: "AI-DLC evaluates your request, workspace, and complexity to select only the stages that add value — then requires your approval at every phase boundary."
+---
+
+AI-DLC operates on a single core principle: **the workflow adapts to the work, not the other way around**. When you start a request with "Using AI-DLC, ...", your AI coding agent reads the rules, evaluates your intent, scans your workspace, and determines which stages to run. Simple requests skip unnecessary stages. Complex, high-risk changes get the full treatment. You see and approve the plan before any stage executes.
+
+## The adaptive principle
+
+The agent assesses four factors to decide which stages to run and at what depth:
+
+1. **Your stated intent and clarity** — how specific and unambiguous your request is
+2. **Existing codebase state** — new project (greenfield) or existing code (brownfield)
+3. **Complexity and scope** — how many components, services, or user touchpoints are affected
+4. **Risk and impact** — likelihood of introducing regressions or requiring architectural decisions
+
+Stages that don't add value for your specific request are skipped automatically. You can always override the agent's recommendation and request that a stage be included or excluded.
+
+## The three phases
+
+AI-DLC organizes every request into three phases executed in sequence.
+
+<AccordionGroup>
+  <Accordion title="Inception phase — WHAT and WHY">
+    **Purpose**: Determine what to build and why before any design or code work begins.
+
+    The Inception phase is where you and the agent align on requirements, architecture, and scope. The more context you provide up front, the fewer clarifying questions the agent will ask.
+
+    **Stages in Inception:**
+
+    | Stage | When it runs | Purpose |
+    |---|---|---|
+    | Workspace Detection | **Always** | Scans workspace, checks for existing code, determines greenfield vs. brownfield, and resumes prior sessions if found |
+    | Reverse Engineering | Conditional — brownfield only | Analyzes existing codebase and generates architecture, component, API, and dependency documentation |
+    | Requirements Analysis | **Always** (adaptive depth) | Gathers and validates requirements; depth scales from minimal to comprehensive based on complexity |
+    | User Stories | Conditional | Creates user stories and personas when user-facing features or complex business logic are involved |
+    | Workflow Planning | **Always** | Produces the execution plan showing which stages will run and why; you review and approve this before anything proceeds |
+    | Application Design | Conditional | Defines high-level components and service layer when new components or services are needed |
+    | Units Generation | Conditional | Decomposes the work into parallel units when multiple services or modules are required |
+  </Accordion>
+
+  <Accordion title="Construction phase — HOW">
+    **Purpose**: Translate the Inception plan into working code, tests, and build instructions.
+
+    Construction runs a per-unit loop: each unit of work completes all its design stages before the next unit begins. After all units are done, Build and Test closes out the phase.
+
+    **Stages in Construction (per unit):**
+
+    | Stage | When it runs | Purpose |
+    |---|---|---|
+    | Functional Design | Conditional | Detailed business logic design, data models, and domain rules for this unit |
+    | NFR Requirements | Conditional | Performance, security, scalability requirements and tech stack selection |
+    | NFR Design | Conditional — requires NFR Requirements | Applies NFR patterns (caching, circuit breakers, etc.) to the design |
+    | Infrastructure Design | Conditional | Maps logical components to actual cloud services and deployment architecture |
+    | Code Generation | **Always** (per unit) | Two-part stage: Part 1 creates a checkbox-tracked plan; Part 2 executes it to generate code and tests |
+
+    **After all units complete:**
+
+    | Stage | When it runs | Purpose |
+    |---|---|---|
+    | Build and Test | **Always** | Generates build instructions, unit test instructions, integration test instructions, and a summary |
+  </Accordion>
+
+  <Accordion title="Operations phase — future expansion">
+    **Purpose**: Deployment and monitoring (placeholder).
+
+    The Operations phase is reserved for future expansion. It will eventually cover deployment planning, monitoring setup, incident response, and production readiness checklists. At present, all build and test activities are handled at the end of the Construction phase.
+  </Accordion>
+</AccordionGroup>
+
+## The question-driven clarification flow
+
+AI-DLC never asks clarifying questions inline in the chat. Instead, it writes questions to a markdown file and waits for you to fill in your answers there. This keeps a durable record of every decision and lets your whole team contribute without being locked into a single chat session.
+
+**How it works:**
+
+<Steps>
+  <Step title="Agent creates a question file">
+    The agent writes a structured question file — for example, `aidlc-docs/inception/requirements/requirement-verification-questions.md` — and stops. It will not proceed until you answer.
+  </Step>
+  <Step title="You fill in your answers">
+    Open the file and fill in each `[Answer]:` tag. Questions use a multiple-choice format with A–E options. Option E (or X in some files) is always "Other — describe your custom response."
+
+    ```markdown
+    ## Question: Deployment model
+    Where will this service be deployed?
+
+    A) AWS Lambda (serverless)
+    B) AWS ECS Fargate (containerized)
+    C) Existing on-premises infrastructure
+    X) Other (please describe after [Answer]: tag below)
+
+    [Answer]: B
+    ```
+  </Step>
+  <Step title="Tell the agent your answers are ready">
+    Return to the chat and say: "We have answered your clarification questions. Please re-read the file and proceed."
+
+    Explicitly asking the agent to re-read the file ensures it loads your answers from disk rather than relying on a cached version.
+  </Step>
+  <Step title="Agent validates and continues">
+    The agent reads your answers, flags any remaining ambiguities, and proceeds to the next artifact.
+  </Step>
+</Steps>
+
+<Tip>
+  Add a label alongside your letter choice and a brief justification. `B — ECS Fargate; containerized for consistency with existing services` is clearer than just `B` and gives the agent context it carries into downstream stages.
+</Tip>
+
+## Approval gates
+
+At the end of every stage, the agent presents a completion message with two options:
+
+- **Request Changes** — ask for modifications before moving on
+- **Approve and Continue** — accept the output and advance to the next stage
+
+Read the generated artifact before approving. The design documents produced in Inception and Construction are the source of truth for all subsequent stages. Mistakes that slip through are harder to fix later.
+
+<Warning>
+  Do not edit generated code files directly to make quick fixes. If you discover an issue, describe it to the agent, let it update the design document first, then regenerate the affected code. Editing code without updating the design creates drift between documentation and implementation.
+</Warning>
+
+## The audit trail
+
+Every user input and AI response is logged to `aidlc-docs/audit.md` with timestamps in ISO 8601 format. The agent appends to this file; it never overwrites it. This gives you a complete, chronological record of every decision made throughout the workflow.
+
+Workflow state — which stages have been executed, skipped, or are in progress — is tracked in `aidlc-docs/aidlc-state.md`. If a session is interrupted, you can resume by pointing the agent to this file:
+
+```text
+Go to aidlc-docs/aidlc-state.md, find the first unchecked item,
+then go to the corresponding plan file and resume from that point.
+```
+
+## Generated artifact structure
+
+All documentation artifacts produced by AI-DLC are written to the `aidlc-docs/` directory. Application code is always written to your workspace root — never inside `aidlc-docs/`.
+
+```text
+<workspace-root>/
+├── [your application code]       # Always at workspace root
+│
+└── aidlc-docs/                   # Documentation artifacts only
+    ├── inception/
+    │   ├── plans/
+    │   ├── reverse-engineering/  # Brownfield projects only
+    │   ├── requirements/
+    │   ├── user-stories/
+    │   └── application-design/
+    ├── construction/
+    │   ├── plans/
+    │   ├── {unit-name}/
+    │   │   ├── functional-design/
+    │   │   ├── nfr-requirements/
+    │   │   ├── nfr-design/
+    │   │   ├── infrastructure-design/
+    │   │   └── code/             # Markdown summaries only
+    │   └── build-and-test/
+    ├── operations/               # Placeholder
+    ├── aidlc-state.md            # Workflow progress tracker
+    └── audit.md                  # Complete decision log
+```
+
+<Info>
+  The `code/` subdirectory inside each construction unit contains markdown summaries of what was generated — not the actual source files. The generated source code lives in your workspace root following your project's directory conventions.
+</Info>
+
+## Context management
+
+AI-DLC is built around gates — points where the agent stops and asks you something. These pauses are also the right moments to start a fresh context window before continuing.
+
+Clearing context at a gate is low-risk because all current work is already saved to files. The next session starts clean, loads the relevant artifacts from disk, and continues without carrying accumulated noise from earlier steps.
+
+If you allow context to accumulate across many gates, the agent starts working from a compressed or partially lost version of earlier instructions, and output quality degrades in ways that can be subtle and difficult to diagnose.
+
+**Recommended practice**: start a fresh context whenever the agent stops at a gate — after answering a question file or after approving a stage. Commit and push all changes to your repository at each reset so you always have a clean recovery point.

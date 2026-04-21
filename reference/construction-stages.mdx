@@ -1,0 +1,187 @@
+---
+title: "Construction phase stage reference: all stages"
+description: "Per-unit and final stage reference for the Construction phase: when each stage runs, what artifacts it produces, and its two-option completion message."
+---
+
+The Construction phase determines **how** to build it. It runs after the Inception phase produces an approved execution plan. The core structure is a per-unit loop: for each unit of work, the agent runs a sequence of design stages (most conditional) followed by Code Generation (always). After all units complete, Build and Test runs once.
+
+<Info>
+Each unit is completed fully — design and code — before the agent moves to the next unit. The Construction phase never interleaves work across units.
+</Info>
+
+## Per-unit loop
+
+For each unit of work, the following stages execute in order. The conditional stages run only when their trigger conditions are met; Code Generation always runs.
+
+<AccordionGroup>
+  <Accordion title="Functional Design — conditional, per unit">
+    Functional Design produces detailed business logic artifacts for a single unit before any code is written.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | New data models or schemas needed | Execute |
+    | Complex business logic present | Execute |
+    | Business rules need detailed design | Execute |
+    | Simple logic changes only | Skip |
+    | No new business logic | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/construction/{unit-name}/functional-design/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `business-logic-model.md` | Detailed business logic and algorithms |
+    | `business-rules.md` | Business rules, validation logic, and constraints |
+    | `domain-entities.md` | Domain models with entities and relationships |
+    | `frontend-components.md` | UI component hierarchy, props, state, and interactions (only if the unit has a frontend) |
+
+    **Completion behavior:** The agent presents a standardized 2-option message. You choose between **Request Changes** or **Continue to Next Stage**. No other options are offered.
+  </Accordion>
+
+  <Accordion title="NFR Requirements — conditional, per unit">
+    NFR Requirements assesses non-functional requirements and makes technology stack decisions for the unit.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | Performance requirements exist | Execute |
+    | Security considerations needed | Execute |
+    | Scalability concerns present | Execute |
+    | Tech stack selection required | Execute |
+    | No NFR requirements | Skip |
+    | Tech stack already determined | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/construction/{unit-name}/nfr-requirements/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `nfr-requirements.md` | Scalability, performance, availability, and security requirements |
+    | `tech-stack-decisions.md` | Technology choices and rationale |
+
+    **Completion behavior:** Standardized 2-option message — **Request Changes** or **Continue to Next Stage**.
+  </Accordion>
+
+  <Accordion title="NFR Design — conditional, per unit">
+    NFR Design translates NFR requirements into concrete design patterns and logical infrastructure components.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | NFR Requirements stage executed for this unit | Execute |
+    | NFR patterns need to be incorporated into design | Execute |
+    | NFR Requirements was skipped | Skip |
+    | No NFR requirements exist | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/construction/{unit-name}/nfr-design/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `nfr-design-patterns.md` | Resilience, scalability, performance, and security patterns |
+    | `logical-components.md` | Logical infrastructure components such as queues and caches |
+
+    **Completion behavior:** Standardized 2-option message — **Request Changes** or **Continue to Next Stage**.
+  </Accordion>
+
+  <Accordion title="Infrastructure Design — conditional, per unit">
+    Infrastructure Design maps the unit's logical components to actual cloud services and produces deployment architecture.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | Infrastructure services need mapping to cloud resources | Execute |
+    | Deployment architecture required | Execute |
+    | Cloud resources need specification | Execute |
+    | No infrastructure changes | Skip |
+    | Infrastructure already defined | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/construction/{unit-name}/infrastructure-design/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `infrastructure-design.md` | Cloud service mappings and infrastructure component specifications |
+    | `deployment-architecture.md` | Deployment model, networking, and scaling configuration |
+
+    **Completion behavior:** Standardized 2-option message — **Request Changes** or **Continue to Next Stage**.
+  </Accordion>
+
+  <Accordion title="Code Generation — always executes, per unit">
+    Code Generation always runs for every unit. It follows a strict two-part process: the agent first creates an explicit plan and gets your approval, then executes that plan exactly.
+
+    **Two-part process:**
+
+    <Steps>
+      <Step title="Part 1 — Planning">
+        The agent reads all design artifacts for the unit, determines code locations (workspace root for application code; `aidlc-docs/construction/{unit-name}/code/` for markdown summaries), and creates a numbered, checkbox-tracked plan file.
+
+        The plan covers all applicable generation steps:
+        - Project structure setup (greenfield only)
+        - Business logic generation and unit testing
+        - API layer generation and unit testing
+        - Repository layer generation and unit testing
+        - Frontend component generation and testing (if applicable)
+        - Database migration scripts (if data models exist)
+        - Documentation generation and deployment artifacts
+
+        The plan is saved as `aidlc-docs/construction/plans/{unit-name}-code-generation-plan.md`. You must approve this plan before any code is written.
+      </Step>
+      <Step title="Part 2 — Generation">
+        The agent executes the approved plan step by step, marking each checkbox `[x]` immediately after completing it. For brownfield projects, the agent modifies existing files in place — it never creates copies like `ClassName_modified.java` alongside the original.
+
+        All application code goes to the workspace root. Markdown summaries go to `aidlc-docs/construction/{unit-name}/code/`. The agent never places application code inside `aidlc-docs/`.
+      </Step>
+    </Steps>
+
+    **Code location rules by project type:**
+
+    | Project type | Application code location |
+    |--------------|--------------------------|
+    | Brownfield | Existing structure (e.g., `src/main/java/`, `lib/`, `pkg/`) |
+    | Greenfield, single unit | `src/`, `tests/`, `config/` at workspace root |
+    | Greenfield, multi-unit microservices | `{unit-name}/src/`, `{unit-name}/tests/` |
+    | Greenfield, multi-unit monolith | `src/{unit-name}/`, `tests/{unit-name}/` |
+
+    **UI automation requirement:** When generating UI code, all interactive elements must have stable `data-testid` attributes using the naming pattern `{component}-{element-role}` (for example, `login-form-submit-button`).
+
+    **Completion behavior:** Standardized 2-option message — **Request Changes** or **Continue to Next Stage** (either the next unit's Functional Design or Build and Test if all units are complete).
+
+    <Warning>
+      The NO EMERGENT BEHAVIOR rule applies strictly to Code Generation. The agent must present exactly the 2-option completion message defined in the rule file. Three-option menus and other navigation patterns are not permitted.
+    </Warning>
+  </Accordion>
+</AccordionGroup>
+
+## Build and test
+
+Build and Test runs once, after all units have completed Code Generation. It produces comprehensive build and test instructions rather than executing them directly.
+
+**Generated artifacts** (written to `aidlc-docs/construction/build-and-test/`):
+
+| Artifact | When created | Contents |
+|----------|-------------|----------|
+| `build-instructions.md` | Always | Prerequisites, build steps, troubleshooting |
+| `unit-test-instructions.md` | Always | Unit test execution commands and expected results |
+| `integration-test-instructions.md` | Always | Integration test scenarios, setup, and execution |
+| `performance-test-instructions.md` | When performance NFRs exist | Load and stress test configuration and execution |
+| `contract-test-instructions.md` | For microservices | API contract validation between services |
+| `security-test-instructions.md` | When security NFRs exist | Vulnerability scanning and security testing |
+| `e2e-test-instructions.md` | When applicable | End-to-end user workflow testing |
+| `build-and-test-summary.md` | Always | Overall build status, test results, readiness assessment |
+
+**Testing strategy analysis:** Before generating instructions, the agent analyzes the project to determine which test types are appropriate — unit, integration, performance, end-to-end, contract, and security — based on the project's architecture and NFR requirements.
+
+**Completion behavior:** The agent presents the `build-and-test-summary.md` location and asks for approval to proceed to the Operations phase.
+
+## The NO EMERGENT BEHAVIOR rule
+
+All Construction phase completion messages use exactly the standardized 2-option format:
+
+```
+> Request Changes — Ask for modifications based on your review
+> Continue to Next Stage — Approve and proceed to [next stage name]
+```
+
+This rule exists to prevent the agent from inventing 3-option menus, custom navigation flows, or other patterns not defined in the rule files. If you want to deviate from the default flow — for example, adding a skipped stage — you can do so by requesting it when you choose "Continue to Next Stage."

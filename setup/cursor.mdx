@@ -1,0 +1,192 @@
+---
+title: "Set up AI-DLC with Cursor using Project Rules"
+description: "Add AI-DLC to Cursor using Project Rules (recommended) or an AGENTS.md file, so the workflow is applied to every AI interaction in your project."
+---
+
+AI-DLC integrates with Cursor through [Cursor Rules](https://cursor.com/docs/context/rules), which let you define project-level instructions that the AI applies automatically. There are two ways to set this up: **Option 1** (Project Rules) is recommended because Cursor's frontmatter lets you mark the rule as always-active, while **Option 2** (AGENTS.md) is a simpler fallback.
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Option 1: Project Rules (recommended)
+
+This option creates a `.cursor/rules/ai-dlc-workflow.mdc` file with a frontmatter block that tells Cursor to always apply the rule. The rule details are placed in `.aidlc-rule-details/` at the project root.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .cursor/rules
+
+        cat > .cursor/rules/ai-dlc-workflow.mdc << 'EOF'
+        ---
+        description: "AI-DLC (AI-Driven Development Life Cycle) adaptive workflow for software development"
+        alwaysApply: true
+        ---
+
+        EOF
+        cat ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md >> .cursor/rules/ai-dlc-workflow.mdc
+
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".cursor\rules"
+
+        $frontmatter = @"
+        ---
+        description: "AI-DLC (AI-Driven Development Life Cycle) adaptive workflow for software development"
+        alwaysApply: true
+        ---
+
+        "@
+        $frontmatter | Out-File -FilePath ".cursor\rules\ai-dlc-workflow.mdc" -Encoding utf8
+
+        Get-Content "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" | Add-Content ".cursor\rules\ai-dlc-workflow.mdc"
+
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .cursor\rules
+
+        (
+        echo ---
+        echo description: "AI-DLC (AI-Driven Development Life Cycle) adaptive workflow for software development"
+        echo alwaysApply: true
+        echo ---
+        echo.
+        ) > .cursor\rules\ai-dlc-workflow.mdc
+
+        type "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" >> .cursor\rules\ai-dlc-workflow.mdc
+
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    Your project should now contain:
+
+    ```text
+    <project-root>/
+    ├── .cursor/
+    │   └── rules/
+    │       └── ai-dlc-workflow.mdc
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+The `.mdc` file includes a frontmatter block at the top:
+
+```text
+---
+description: "AI-DLC (AI-Driven Development Life Cycle) adaptive workflow for software development"
+alwaysApply: true
+---
+```
+
+This ensures Cursor applies the rule to every AI request without requiring you to reference it manually.
+
+## Option 2: AGENTS.md (simple alternative)
+
+This option copies the core workflow file directly to `AGENTS.md` at the project root. Cursor detects this file automatically.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md ./AGENTS.md
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\AGENTS.md"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\AGENTS.md"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    ```text
+    <project-root>/
+    ├── AGENTS.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+1. Open **Cursor Settings → Rules, Commands**.
+2. Under **Project Rules**, confirm `ai-dlc-workflow` is listed (Option 1).
+3. For Option 2, `AGENTS.md` is detected and applied automatically — no manual verification step is needed.
+
+<Frame caption="AI-DLC rules shown in Cursor Project Rules settings">
+  <img src="https://raw.githubusercontent.com/awslabs/aidlc-workflows/main/assets/images/cursor-ide-aidlc-rules-loaded.png" alt="Cursor Settings showing ai-dlc-workflow listed under Project Rules" />
+</Frame>
+
+<Warning>
+  If the rule does not appear, check **Cursor Settings → Rules** to confirm it is enabled. If the rule file exceeds 500 lines, consider splitting it into multiple focused rules.
+</Warning>
+
+## Start using AI-DLC
+
+Once the rule is in place, begin any session by stating your intent starting with **"Using AI-DLC, ..."** in the Cursor chat. The workflow activates automatically.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

@@ -1,0 +1,266 @@
+---
+title: "Inception phase: requirements, stories, and planning"
+description: "A stage-by-stage reference for the Inception phase: workspace detection, requirements analysis, user stories, workflow planning, and application design."
+---
+
+The Inception phase answers two questions: _what_ are you building, and _why_? It runs before any design or code work begins, establishing a shared understanding between you and the AI that carries through the entire project. The more context you bring to this phase, the fewer clarifying questions you'll encounter and the less rework you'll see downstream.
+
+<AccordionGroup>
+
+  <Accordion title="Workspace Detection (ALWAYS)">
+    Workspace Detection runs automatically at the start of every workflow. It requires no input from you and does not pause for approval — it just runs and proceeds.
+
+    **What it does:**
+
+    1. Checks for an existing `aidlc-docs/aidlc-state.md` file. If found, it resumes the project from where it left off, loading all previous artifacts back into context.
+    2. Scans the workspace for source code files, build files, and project structure indicators.
+    3. Classifies the project as **greenfield** (empty workspace) or **brownfield** (existing codebase).
+    4. Creates `aidlc-docs/aidlc-state.md` to begin tracking workflow progress.
+
+    **What happens next:**
+
+    - **Greenfield** — proceeds directly to Requirements Analysis.
+    - **Brownfield with no prior reverse engineering artifacts** — proceeds to Reverse Engineering.
+    - **Brownfield with existing (current) artifacts** — loads them and skips to Requirements Analysis.
+    - **Brownfield with stale artifacts** — reruns Reverse Engineering to refresh them.
+
+    <Note>
+    Workspace Detection is the only stage that requires no approval gate. All other stages pause and ask you to review before continuing.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Reverse Engineering (CONDITIONAL — brownfield only)">
+    Reverse Engineering runs when AI-DLC detects an existing codebase with no current analysis artifacts. It gives the AI the structural knowledge it needs to reason about your system before gathering requirements.
+
+    **When it executes:**
+    - Existing code is detected in the workspace
+    - No previous reverse engineering artifacts exist (or they are stale)
+
+    **When it is skipped:**
+    - Greenfield project
+    - Current reverse engineering artifacts already exist in `aidlc-docs/inception/reverse-engineering/`
+
+    **What it produces:**
+
+    All artifacts are written to `aidlc-docs/inception/reverse-engineering/`:
+
+    | Artifact | Contents |
+    |---|---|
+    | `architecture.md` | System architecture overview and key patterns |
+    | `code-structure.md` | Package layout, module organization, file conventions |
+    | `api-documentation.md` | Endpoints, contracts, and interface definitions |
+    | `component-inventory.md` | Components, services, and their responsibilities |
+    | `technology-stack.md` | Languages, frameworks, and build tools in use |
+    | `dependencies.md` | External dependencies and version constraints |
+
+    Interaction diagrams show how business transactions flow across components. A business overview describes what the system does in plain language.
+
+    **Approval gate:** Reverse Engineering always pauses for your review. Read the generated artifacts carefully — they become the foundation for every stage that follows. When you're satisfied, approve to continue to Requirements Analysis.
+
+    <Warning>
+    Mistakes in Reverse Engineering artifacts can propagate through requirements, design, and code generation. Take the time to verify that the AI has correctly understood your system's structure before approving.
+    </Warning>
+  </Accordion>
+
+  <Accordion title="Requirements Analysis (ALWAYS, adaptive depth)">
+    Requirements Analysis always executes, but it adapts its depth to your request. A simple, clearly scoped request produces a concise requirements document. A complex migration with multiple stakeholders produces comprehensive requirements with traceability and acceptance criteria.
+
+    **The analysis process:**
+
+    AI-DLC begins by classifying your request across four dimensions:
+
+    - **Clarity** — clear, vague, or incomplete
+    - **Type** — new feature, bug fix, refactoring, migration, enhancement, or new project
+    - **Scope** — single file, single component, multiple components, or system-wide
+    - **Complexity** — trivial, simple, moderate, or complex
+
+    This classification determines the depth level (minimal, standard, or comprehensive) and drives how many clarifying questions are asked.
+
+    **Clarifying questions:**
+
+    Unless your request is exceptionally clear and complete, AI-DLC creates `aidlc-docs/inception/requirements/requirement-verification-questions.md` and stops. Questions cover functional requirements, non-functional requirements, user scenarios, business context, technical context, and quality attributes.
+
+    Questions use multiple-choice format:
+
+    ```markdown
+    ## Question: Authentication approach
+    How should users authenticate with this service?
+
+    A) AWS Cognito (managed user pools)
+    B) Existing internal SSO provider
+    C) API key authentication only
+    D) No authentication required (internal service)
+    X) Other (please describe after [Answer]: tag below)
+
+    [Answer]:
+    ```
+
+    Fill in each `[Answer]:` tag directly in the file, then return to the chat and tell the AI to re-read the file and proceed. The AI will check your answers for ambiguity and ask follow-up questions if needed. It will not advance until all ambiguities are resolved.
+
+    **Depth levels:**
+
+    | Depth | When used | What it produces |
+    |---|---|---|
+    | Minimal | Simple, clear request | Brief intent summary, essential functional requirement |
+    | Standard | Normal complexity | Functional and non-functional requirements, clarifying Q&A |
+    | Comprehensive | Complex, high-risk | Full requirements with traceability, acceptance criteria, multiple rounds of questions |
+
+    **Artifacts produced:**
+    - `aidlc-docs/inception/requirements/requirement-verification-questions.md` (if needed)
+    - `aidlc-docs/inception/requirements/requirements.md`
+
+    **Approval gate:** Review `requirements.md` before approving. If User Stories will be skipped, the approval message offers you the option to add them back. Choose **Approve and Continue** only when the requirements accurately reflect what you want to build.
+  </Accordion>
+
+  <Accordion title="User Stories (CONDITIONAL)">
+    User Stories translate requirements into user-centered narratives with acceptance criteria. AI-DLC uses a multi-factor assessment to decide whether stories add value for your specific request.
+
+    **When it always executes:**
+    - New user-facing features or functionality
+    - Changes affecting user workflows or interfaces
+    - Multiple user types or personas
+    - Customer-facing APIs or services
+    - Complex business logic with multiple scenarios
+    - Cross-functional team collaboration required
+
+    **When it may execute (complexity-based assessment):**
+    - Backend changes that indirectly affect user experience
+    - Integration work that impacts user workflows
+    - Performance improvements with user-visible benefits
+    - Data model changes affecting user data or reports
+
+    **When it is skipped:**
+    - Pure internal refactoring with zero user impact
+    - Simple, isolated bug fixes
+    - Infrastructure-only changes
+    - Developer tooling or build process improvements
+    - Documentation-only updates
+
+    When in doubt, AI-DLC favors inclusion — the overhead of comprehensive stories is typically outweighed by the benefits of clearer requirements, better team alignment, and improved testing criteria.
+
+    **Two-part execution:**
+
+    User Stories runs in two parts within a single stage:
+
+    <Steps>
+      <Step title="Part 1 — Planning">
+        AI-DLC creates a story generation plan in `aidlc-docs/inception/plans/story-generation-plan.md`, including questions about personas, story granularity, breakdown approach (user journey-based, feature-based, persona-based, domain-based, or epic-based), acceptance criteria format, and business context. You fill in the `[Answer]:` tags, and AI-DLC resolves any ambiguities before requesting your approval of the plan.
+      </Step>
+      <Step title="Part 2 — Generation">
+        AI-DLC executes the approved plan step-by-step, checking off each item as it completes. It generates `stories.md` and `personas.md`, following the INVEST criteria (Independent, Negotiable, Valuable, Estimable, Small, Testable) for each story.
+      </Step>
+    </Steps>
+
+    **Artifacts produced:**
+    - `aidlc-docs/inception/plans/story-generation-plan.md`
+    - `aidlc-docs/inception/user-stories/stories.md`
+    - `aidlc-docs/inception/user-stories/personas.md`
+
+    **Approval gate:** Review stories and personas before approving. If you spot gaps or personas that don't reflect your actual users, request changes before continuing.
+  </Accordion>
+
+  <Accordion title="Workflow Planning (ALWAYS)">
+    Workflow Planning synthesizes everything gathered in the Inception phase so far and produces a concrete execution plan: which stages will run in Construction, which will be skipped, and why. You see and approve this plan before any design or code work begins.
+
+    **What it analyzes:**
+
+    - All reverse engineering artifacts (brownfield)
+    - Intent analysis and requirements
+    - User stories (if generated)
+    - Change impact across user experience, system structure, data models, APIs, and NFRs
+    - Risk level (low / medium / high / critical)
+    - For brownfield with multiple modules: dependency order, parallelization opportunities, and rollback strategy
+
+    **What it decides:**
+
+    For each conditional stage — User Stories (if not yet run), Application Design, Units Generation, and all per-unit Construction stages — Workflow Planning determines EXECUTE or SKIP with a written rationale.
+
+    **Artifacts produced:**
+    - `aidlc-docs/inception/plans/execution-plan.md` — the full plan with a Mermaid workflow visualization showing EXECUTE/SKIP status per stage
+
+    **Approval gate:** The AI presents its recommended plan with rationale. You can request changes, force-include stages that were marked as SKIP, or force-exclude stages you don't need. Only proceed when you agree with the plan — it governs everything that follows in Construction.
+
+    <Tip>
+    This is a natural moment to reset your AI context. The plan is saved to disk. Start a fresh session, point the AI at `aidlc-docs/aidlc-state.md`, and continue — you won't lose anything.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Application Design (CONDITIONAL)">
+    Application Design runs when new components or services are needed, or when component responsibilities, methods, and service layer boundaries need to be made explicit before code generation begins.
+
+    **When it executes:**
+    - New components or services are required
+    - Component methods and business rules need definition
+    - Service layer design is required
+    - Component dependencies need clarification
+
+    **When it is skipped:**
+    - Changes stay within existing component boundaries
+    - No new components or methods
+    - Pure implementation changes with well-understood structure
+
+    **What it produces:**
+    - `aidlc-docs/inception/application-design/application-design.md` — component responsibilities, key methods, design patterns, and alternatives considered
+    - `aidlc-docs/inception/application-design/component-diagram.md` — component relationships, data flows, and integration points
+
+    The level of detail adapts to complexity: a single-component change produces a concise description; a multi-component system produces detailed method signatures, dependency maps, and design rationale.
+
+    **Approval gate:** Read the application design document carefully. Design mistakes at this stage are harder to fix after code generation has run. Approve only when the component design accurately reflects what you intend to build.
+  </Accordion>
+
+  <Accordion title="Units Generation (CONDITIONAL)">
+    Units Generation decomposes the system into parallel, independently deliverable units of work. Each unit then travels through the full Construction phase loop — design stages followed by Code Generation — before moving to the next unit.
+
+    **When it executes:**
+    - The system needs decomposition into multiple services or modules
+    - Multiple packages require changes
+    - Complex systems benefit from structured, parallel breakdown
+
+    **When it is skipped:**
+    - Single, straightforward unit
+    - No decomposition needed
+    - Simple single-component implementation
+
+    **What it produces:**
+    - `aidlc-docs/inception/application-design/unit-of-work.md` — each unit with its scope and responsibilities
+    - `aidlc-docs/inception/application-design/unit-of-work-dependency.md` — dependency ordering between units
+    - `aidlc-docs/inception/application-design/unit-of-work-story-map.md` — mapping of user stories to units
+
+    **Approval gate:** Review the unit breakdown and dependency order. If two units are mis-ordered, Construction will execute them in the wrong sequence. Approve only when the breakdown and sequencing are correct.
+  </Accordion>
+
+</AccordionGroup>
+
+## How the question file format works
+
+Every question AI-DLC writes to a file follows this structure:
+
+```markdown
+## Question: [Topic]
+[Question text]
+
+A) [Option A]
+B) [Option B]
+C) [Option C]
+D) [Option D]
+X) Other (please describe after [Answer]: tag below)
+
+[Answer]:
+```
+
+A few techniques that produce better answers:
+
+- **Add a label alongside the letter.** `B — Fargate for container isolation` is clearer than just `B`.
+- **Include a brief justification.** `A — design-first; generate the OpenAPI spec before writing code` carries intent forward into later stages.
+- **Combine options when you mean both.** `B and C — rate limiting at both API Gateway and application level` is unambiguous.
+- **Add a caveat when an option is almost right.** `B — migration is a separate project; however, include a one-time data migration into the new schemas`.
+- **Use X when none of the options fit.** Forcing a wrong answer creates downstream confusion.
+
+## Approval gates in the Inception phase
+
+Every Inception stage (except Workspace Detection) ends with an explicit approval gate. The message always offers two choices:
+
+- **Request Changes** — describe what needs to change; AI-DLC updates the artifact and presents it again
+- **Approve and Continue** — accept the output and advance to the next stage
+
+Read the generated artifact before approving. Involve your team when decisions affect architecture, data models, or acceptance criteria. Mistakes that slip through approval gates are significantly more expensive to correct in Construction.

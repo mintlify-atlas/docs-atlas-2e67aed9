@@ -1,0 +1,77 @@
+---
+title: "How to contribute to the AI-DLC Workflows project"
+description: "How to contribute to AI-DLC Workflows — filing bug reports, proposing rule changes, meeting PR requirements, and reporting security issues responsibly."
+---
+
+AI-DLC Workflows welcomes contributions in the form of bug reports, rule improvements, corrections, and documentation updates. Before submitting any issue or pull request, read through this page to understand the contribution process and what the maintainers expect.
+
+## Before you contribute
+
+Familiarize yourself with the [AI-DLC tenets](/reference/tenets) before contributing. They guide every decision about what belongs in the methodology and how it should be expressed. In particular:
+
+- **No duplication** — if guidance applies to multiple stages, put it in `common/` and reference it from there
+- **Keep it agnostic** — the core methodology must not assume specific IDEs, agents, or models
+- **Be reproducible** — changes should produce consistent outcomes, verifiable with a test case or a repeatable series of steps
+
+## Rules and directory structure
+
+AI-DLC rules live in `aidlc-rules/aws-aidlc-rule-details/`. The folder names `aws-aidlc-rules/` and `aws-aidlc-rule-details/` under `aidlc-rules/` are part of the public contract — workshops, tests, and the path-resolution logic in `core-workflow.md` all depend on these exact names. Do not flatten, rename, or reorganize them.
+
+```text
+aidlc-rules/
+├── aws-aidlc-rules/            # Core workflow entry point
+│   └── core-workflow.md
+└── aws-aidlc-rule-details/     # Detailed rules referenced by the workflow
+    ├── common/                 # Shared guidance across all phases
+    ├── inception/              # Planning and architecture rules
+    ├── construction/           # Design and implementation rules
+    ├── extensions/             # Optional cross-cutting constraint rules
+    └── operations/             # Deployment and monitoring rules
+```
+
+## Reporting bugs and feature requests
+
+Use GitHub issues to report bugs or suggest features. Before filing, check existing open issues to avoid duplicates.
+
+Your issue should include:
+
+- Which rule or stage is affected
+- Expected behavior vs actual behavior
+- The platform and model you tested with (for example, Amazon Q Developer with Claude Sonnet, or Kiro IDE)
+
+## Pull request process
+
+<Steps>
+  <Step title="Work against the latest main branch">
+    Check out the latest `main` before making changes. Check existing open and recently merged PRs to avoid duplicating work.
+  </Step>
+  <Step title="Open an issue first for significant changes">
+    For substantial rule changes or new stages, open a GitHub issue to discuss the approach before writing the implementation.
+  </Step>
+  <Step title="Keep changes focused">
+    Each PR should address one concern. Mixed changes are harder to review and harder to revert if something goes wrong.
+  </Step>
+  <Step title="Test your changes">
+    Test rule changes with at least one supported platform (Amazon Q Developer, Kiro, or other tools) before submitting. Describe what you tested in your PR description. If you are adding or updating installation instructions, test on Mac, Windows CMD, and Windows PowerShell.
+  </Step>
+  <Step title="Write clear commit messages">
+    Follow [conventional commits](https://www.conventionalcommits.org/) format — for example, `feat:`, `fix:`, `docs:`. Commit messages help maintainers understand intent without reading diffs.
+  </Step>
+  <Step title="Submit and respond to feedback">
+    Fork the repository, make your changes, and submit the PR. Respond to reviewer feedback promptly.
+  </Step>
+</Steps>
+
+## Code of conduct
+
+This project has adopted the [Amazon Open Source Code of Conduct](https://aws.github.io/code-of-conduct). For questions or concerns, contact [opensource-codeofconduct@amazon.com](mailto:opensource-codeofconduct@amazon.com).
+
+## Security issues
+
+<Warning>
+If you discover a potential security issue in this project, do not create a public GitHub issue. Notify AWS/Amazon Security via the [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/) instead.
+</Warning>
+
+## Licensing
+
+See the `LICENSE` file for the project's licensing terms. When you submit a pull request, you will be asked to confirm that your contribution is compatible with the project license.

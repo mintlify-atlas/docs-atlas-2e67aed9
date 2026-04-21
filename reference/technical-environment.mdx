@@ -1,0 +1,256 @@
+---
+title: "Technical environment guide for AI-DLC projects"
+description: "How to write a technical environment document that defines your language, tooling, and prohibited libraries so AI-DLC generates code that fits your stack."
+---
+
+A technical environment document defines the tooling, standards, constraints, and preferences that govern how your project is built. It is the technical counterpart to the vision document and serves as a binding reference during the Construction phase of AI-DLC.
+
+Without a technical environment document, AI-DLC stages ask extensive clarifying questions to fill in gaps, or make assumptions that require rework. A complete document means the workflow can generate code that fits your existing conventions from the first attempt.
+
+## Minimum viable technical environment document
+
+If you want to start fast, provide at minimum:
+
+<Steps>
+  <Step title="Language and version">
+    The primary programming language and the exact version the project must use.
+  </Step>
+  <Step title="Package manager">
+    Which package manager is used and which ones are prohibited. For example, `uv` for Python projects that do not allow `pip` or `poetry`.
+  </Step>
+  <Step title="Web framework (if applicable)">
+    The framework that handles HTTP routing and validation. Including the version avoids ambiguity about major-version breaking changes.
+  </Step>
+  <Step title="Cloud provider and deployment model">
+    Where the code runs (AWS, Azure, GCP) and how it is deployed (serverless, containers, VMs). For projects with no cloud component, state `local only`.
+  </Step>
+  <Step title="Test framework">
+    The test runner and any required testing libraries. Include coverage minimums if you have them.
+  </Step>
+  <Step title="Prohibited libraries table">
+    A table with three columns: the prohibited item, the reason it is prohibited, and the approved alternative. The reason and alternative columns matter — without them the AI can honor the prohibition but may not make good substitution decisions.
+  </Step>
+  <Step title="Security basics">
+    Your authentication method, input validation approach, and secrets management approach. These prevent the AI from inventing security patterns that conflict with your organization's standards.
+  </Step>
+  <Step title="Example code patterns">
+    One short working example each for a typical endpoint, a typical function, and a typical test. This is the single highest-leverage addition beyond the basics.
+  </Step>
+</Steps>
+
+## Why example code patterns matter
+
+Example code is the highest-leverage addition to a technical environment document because it gives AI-DLC a concrete pattern to follow during code generation rather than inventing its own. During Code Generation, the agent reads your examples first, matches the structure, naming conventions, error handling, and testing patterns shown in those examples, and does not create alternatives when an example already covers the pattern.
+
+Store example code in a dedicated directory the agent can reference:
+
+```text
+project-root/
+  examples/
+    api-endpoint/
+      handler.py          # Example API handler
+      handler.test.py     # Corresponding test
+      README.md           # Explains the pattern and when to use it
+    database-access/
+      repository.py       # Example repository pattern
+      repository.test.py
+      README.md
+```
+
+Each example must include working code (not pseudocode), a corresponding test, and a README explaining what pattern it demonstrates, when to use it, and what to customize vs keep as-is.
+
+## Full document sections
+
+A complete technical environment document covers:
+
+| Section | Contents |
+|---------|----------|
+| Project technical summary | Project name, type, cloud provider, deployment model, team size and experience |
+| Programming languages | Required, permitted, and prohibited languages with versions and rationale |
+| Frameworks and libraries | Required, preferred, and prohibited — prohibited entries include reason and alternative |
+| Cloud environment | Provider, account structure, service allow list with constraints, service disallow list with alternatives |
+| Preferred technologies and patterns | Architecture patterns, API design standards, data patterns, messaging, frontend patterns |
+| Security requirements | Auth method, data protection, network security, secrets management, compliance framework |
+| Testing requirements | Test types, coverage targets, tooling, CI/CD gates per pipeline stage |
+| Example and template code | Working code patterns for endpoints, functions, tests, and infrastructure |
+| Brownfield inventory (brownfield only) | Current stack, what to keep, what to migrate, what to remove, coexistence rules |
+
+## The prohibited libraries table
+
+The prohibited libraries table in your technical environment document prevents the AI from using deprecated, insecure, or organizationally disallowed dependencies. The table must include all three columns to be effective:
+
+| Prohibited | Reason | Use instead |
+|------------|--------|-------------|
+| `eval()`, `exec()` | Security — arbitrary code execution | AST-based expression parser |
+| Moment.js | Deprecated, large bundle size | date-fns or Luxon |
+| Request | Deprecated | Axios or native fetch |
+| Flask, Django | Project uses FastAPI | FastAPI |
+
+Without the "reason" column, the AI cannot generalize the prohibition to similar cases. Without the "use instead" column, the AI may honor the prohibition but pick a poor alternative.
+
+## Brownfield-specific sections
+
+For projects with an existing codebase, your technical environment document also needs:
+
+- **Current state assessment** — languages, frameworks, infrastructure, test coverage, known technical debt
+- **What to keep** — technologies and patterns that must remain unchanged, with rationale
+- **What to migrate** — technologies to replace, with target, priority, and migration approach
+- **What to remove** — deprecated libraries or patterns to eliminate, with timeline
+- **Coexistence rules** — how old and new patterns coexist during transition (API versioning, feature flags, dependency conflict handling)
+
+Example code patterns are especially important for brownfield projects. The AI should generate code that looks like it belongs in the existing codebase, not code that introduces new conventions alongside old ones. Pull your examples from actual existing files in the repository.
+
+## How the technical environment document feeds into AI-DLC
+
+| Technical environment section | AI-DLC stage | How it is used |
+|------------------------------|-------------|----------------|
+| Project technical summary | Workspace Detection | Context for project classification |
+| Programming languages | Code Generation | Language selection and version constraints |
+| Frameworks and libraries | Code Generation, NFR Design | Dependency selection and prohibited library checks |
+| Cloud services allow/disallow lists | Infrastructure Design | Service selection boundaries |
+| Preferred patterns | Application Design, Functional Design | Architecture and design pattern decisions |
+| Security requirements | NFR Requirements, NFR Design | Security pattern selection and compliance checks |
+| Testing requirements | Code Generation, Build and Test | Test strategy, tooling, and coverage targets |
+| Example code | Code Generation | Pattern reference during code generation |
+| Brownfield inventory | Reverse Engineering, Workflow Planning | Migration decisions and coexistence rules |
+
+## Example: minimal technical environment document
+
+The following is a complete minimal technical environment document for a Python FastAPI service deployed on AWS Lambda.
+
+```markdown
+# Technical Environment: CalcEngine
+
+## Language and Package Manager
+
+- **Python 3.12+**
+- **uv** for all package management (no pip, poetry, or conda)
+- `pyproject.toml` for all project and tool configuration
+- `uv.lock` committed to Git
+
+## Web Framework
+
+- **FastAPI** with Pydantic v2 for request/response validation
+- **Mangum** to run FastAPI on AWS Lambda
+
+## Cloud and Deployment
+
+- **AWS**, single account, `us-east-1`
+- **Serverless**: Lambda behind API Gateway (HTTP API type)
+- **DynamoDB** for API key storage and usage metering
+- **S3 + CloudFront** for documentation site
+- **AWS CDK (Python)** for all infrastructure — no manual console changes
+
+## Testing
+
+- **pytest** with pytest-cov (90% line coverage minimum)
+- **hypothesis** for property-based math accuracy testing
+- **mypy** strict mode for type checking
+- **ruff** for linting and formatting
+- **moto** for mocking AWS services in tests
+
+## Do NOT Use
+
+| Prohibited                      | Reason                                            | Use Instead                 |
+| ------------------------------- | ------------------------------------------------- | --------------------------- |
+| `eval()`, `exec()`, `compile()` | Security — arbitrary code execution              | AST-based expression parser |
+| Flask, Django                   | Project uses FastAPI                              | FastAPI                     |
+| requests                        | Blocks async event loop                           | httpx                       |
+| sympy                           | Too heavy for MVP                                 | Custom expression parser    |
+| pandas                          | Not needed — single calculations, not dataframes | Standard Python             |
+| pip, poetry, pipenv             | Project uses uv exclusively                       | uv                          |
+| black, flake8, isort            | Replaced by ruff                                  | ruff                        |
+| AWS EC2, ECS, RDS               | Serverless model preferred for MVP                | Lambda, DynamoDB            |
+
+## Security Basics
+
+- API key auth via `Authorization: Bearer {key}` header
+- Keys stored as bcrypt hashes in DynamoDB, never logged in plaintext
+- Expression parser uses a character allowlist and AST evaluation — no dynamic code execution
+- Expression length capped at 4,096 characters, nesting depth capped at 100 levels
+- TLS 1.2+ enforced, no HTTP endpoints
+- Secrets in AWS Secrets Manager, not in environment variables or code
+
+## Example Code Pattern
+
+An endpoint should follow this structure:
+
+```python
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from calcengine.api.middleware.auth import get_api_key_id
+from calcengine.api.models.errors import error_response
+from calcengine.api.models.responses import CalculationResponse
+from calcengine.engine.errors import CalcEngineError
+from calcengine.engine.trigonometry import sin
+
+router = APIRouter()
+
+
+class SinRequest(BaseModel):
+    value: float
+    angle_mode: str = Field(default="radians", pattern="^(radians|degrees)$")
+
+
+@router.post("/v1/trigonometry/sin", response_model=CalculationResponse)
+async def calculate_sin(
+    request: SinRequest,
+    api_key_id: str = Depends(get_api_key_id),
+) -> CalculationResponse | dict:
+    try:
+        result = sin(request.value, angle_mode=request.angle_mode)
+        return CalculationResponse(result=result, expression=f"sin({request.value})")
+    except CalcEngineError as e:
+        return error_response(e)
+```
+
+A math function should follow this structure:
+
+```python
+import math
+
+from calcengine.engine.errors import DomainError
+
+
+def log_base(value: float, base: float = 10.0) -> float:
+    """Compute logarithm of value with given base. Raises DomainError for invalid input."""
+    if value <= 0:
+        raise DomainError(
+            code="DOMAIN_ERROR",
+            message=f"Cannot compute logarithm of {value}",
+            detail="Logarithm is only defined for positive numbers",
+        )
+    if base <= 0 or base == 1.0:
+        raise DomainError(
+            code="DOMAIN_ERROR",
+            message=f"Invalid logarithm base: {base}",
+            detail="Base must be positive and not equal to 1",
+        )
+    return math.log(value) / math.log(base)
+```
+
+A test should follow this structure:
+
+```python
+import math
+import pytest
+from hypothesis import given, strategies as st
+from calcengine.engine.errors import DomainError
+from calcengine.engine.logarithmic import log_base
+
+
+def test_log10_of_100() -> None:
+    assert log_base(100, 10) == pytest.approx(2.0)
+
+
+def test_log_of_negative_raises_domain_error() -> None:
+    with pytest.raises(DomainError):
+        log_base(-5)
+
+
+@given(st.floats(min_value=1e-300, max_value=1e300, allow_nan=False, allow_infinity=False))
+def test_log10_matches_stdlib(x: float) -> None:
+    assert log_base(x, 10) == pytest.approx(math.log10(x), rel=1e-14)
+```
+```

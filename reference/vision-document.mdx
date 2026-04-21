@@ -1,0 +1,162 @@
+---
+title: "Vision document guide: writing inputs for AI-DLC"
+description: "How to write a vision document that gives AI-DLC clear scope boundaries, reducing clarifying questions in Requirements Analysis and scope creep in Construction."
+---
+
+A vision document defines the business goals, target outcomes, and scope boundaries for your project before you start the AI-DLC workflow. It serves as the primary input to the Inception phase, giving the AI model and your team a shared understanding of what you are building and why it matters.
+
+A well-written vision document reduces the number of clarifying questions the AI needs to ask during Requirements Analysis, improves user story quality, and prevents scope creep during Construction. The more you provide up front, the more the workflow can focus on design and implementation rather than discovery.
+
+## Minimum viable vision document
+
+If you want to start fast and fill in details later, you need at minimum:
+
+<Steps>
+  <Step title="What you are building and for whom">
+    One paragraph describing the system, the target users, and the core problem it solves.
+  </Step>
+  <Step title="MVP features in scope">
+    A list of every feature that is included in the first release. If it is not listed, it is not in the MVP.
+  </Step>
+  <Step title="Features explicitly out of scope">
+    A list of what is deliberately excluded from the MVP, with the reason for each deferral. This section prevents scope creep as effectively as the in-scope list.
+  </Step>
+  <Step title="Open questions">
+    Things you already know are uncertain or unresolved. These feed directly into Requirements Analysis as pre-declared ambiguities, so the AI addresses them early rather than surfacing them as surprises mid-design.
+  </Step>
+</Steps>
+
+<Tip>
+Open questions are optional but high-value. Declaring your uncertainties up front turns them into structured clarifying questions rather than mid-workflow surprises.
+</Tip>
+
+## Full vision document sections
+
+For more complex projects or when multiple stakeholders need alignment, a full vision document covers:
+
+### Executive summary
+
+A 3–5 sentence paragraph that captures the essence of the project. Anyone reading only this section should understand what the project is, who it serves, and why it exists.
+
+### Business context
+
+The business environment, the specific problem being solved, and why solving it matters now. Include:
+
+- **Problem statement** — concrete description of the pain point, not vague statements like "improve efficiency"
+- **Business drivers** — why this project is being pursued now
+- **Target users and stakeholders** — a table listing user types, who they are, and what they need
+- **Business constraints** — budget limits, regulatory requirements, timeline pressures
+- **Success metrics** — specific, measurable criteria for evaluating whether the project succeeded
+
+### Full scope vision
+
+The complete long-term vision for the product — deliberately aspirational. This is everything the product could become at maturity, not just what will be built first. Organize by feature area, include integration points and user journeys at full maturity.
+
+### MVP scope
+
+The minimum viable product: the smallest set of functionality that delivers measurable value and validates the core hypothesis. This section is as important as the full scope vision because it defines the boundary for your current iteration.
+
+Include:
+- **MVP objective** — the single most important thing the MVP must prove or deliver (1–2 sentences)
+- **MVP success criteria** — testable, specific criteria for considering the MVP complete
+- **Features in scope** — explicit table; if it is not listed here, it is not in the MVP
+- **Features explicitly out of scope** — explicit table with reason for deferral and target phase
+- **MVP user journeys** — the user journeys the MVP must support
+- **MVP constraints and assumptions** — what assumptions the MVP is built on and accepted limitations
+
+<Warning>
+Mixing the full scope vision and MVP scope causes scope creep. Keep them separate. The full vision is aspirational. The MVP is the contractual starting boundary.
+</Warning>
+
+### Risks and dependencies
+
+| Risk | Likelihood | Impact | Mitigation |
+|------|-----------|--------|------------|
+| [Risk description] | High/Medium/Low | High/Medium/Low | [Mitigation strategy] |
+
+List external dependencies (things outside the team's control) and open questions.
+
+## Brownfield-specific additions
+
+If you are adding to or modifying an existing codebase, your vision document needs to answer different questions:
+
+- **Current state** — one paragraph describing what the system does today
+- **What you are adding or changing** — clear description of the change being made
+- **Features in scope** for this iteration
+- **Features out of scope** for this iteration
+- **What must not change** — existing components, APIs, or data the new work must not touch
+
+The "what must not change" section is critical for brownfield projects. AI-DLC runs a Reverse Engineering stage to analyze your existing codebase, but being explicit about boundaries prevents the workflow from proposing changes that would destabilize working parts of the system.
+
+## How the vision document feeds into AI-DLC
+
+| Vision document section | AI-DLC stage | How it is used |
+|------------------------|-------------|----------------|
+| Executive Summary | Workspace Detection | Initial context for project classification |
+| Business Context | Requirements Analysis | Drives clarifying questions and requirements depth |
+| Full Scope Vision | User Stories, Application Design | Informs persona creation, component identification |
+| MVP Scope | Workflow Planning | Determines which stages execute and scope boundaries |
+| Features In/Out of Scope | Code Generation | Defines what gets built in this iteration |
+| Risks and Dependencies | All stages | Informs risk assessment and error handling |
+| Open Questions | Requirements Analysis | Become clarifying questions in the question files |
+
+## Example: minimal vision document
+
+The following is a complete minimal vision document for a scientific calculator API service. It demonstrates the minimum-viable format using all four required sections.
+
+```markdown
+# Vision: CalcEngine Scientific Calculator API
+
+## Executive Summary
+
+CalcEngine is a REST API that lets developers send math expressions as strings and get
+back accurate results. Instead of every team building their own math parser and trig
+functions, they call our API. We sell it as a subscription service with a free tier to
+drive adoption and paid tiers for volume.
+
+## Features In Scope (MVP)
+
+- Expression evaluation: accept a string like `"2 * sin(pi/4) + sqrt(16)"` and return the numeric result
+- Basic arithmetic: add, subtract, multiply, divide, power, square root, modulo, absolute value, floor, ceiling, rounding
+- Trigonometry: sin, cos, tan, asin, acos, atan, atan2 (degree and radian modes)
+- Logarithms: log base 10, natural log, log with arbitrary base, exp
+- Basic statistics: mean, median, mode, standard deviation, variance, min, max, sum, percentile (accepts arrays)
+- Math constants: pi, e, phi, sqrt(2)
+- Combinatorics: factorial, permutations (nPr), combinations (nCr)
+- Error handling: clear error codes for division by zero, domain errors (log of negative), overflow, malformed expressions
+- API key authentication with free tier (10K calls/month) and paid tiers
+- API docs portal with interactive sandbox and code examples
+
+## Features Explicitly Out of Scope (MVP)
+
+- Arbitrary-precision arithmetic (Phase 2)
+- Matrix and linear algebra (Phase 2)
+- Calculus — derivatives, integrals (Phase 2)
+- Financial math — amortization, NPV, IRR (Phase 2)
+- Client SDKs for Python/JS/Java (Phase 2 — raw HTTP is fine for MVP)
+- Step-by-step solution breakdowns (Phase 3)
+- Unit conversion and physical constants (Phase 3)
+- Batch processing / async webhooks (Phase 3)
+- Symbolic computation (Phase 3)
+- On-premises deployment (Phase 3+)
+
+## Target Users
+
+- Application developers who need math in their products but do not want to build/maintain it
+- EdTech companies that need a calculator backend for student-facing tools
+- FinTech startups that need auditable calculations (paid tier, Phase 2 focus)
+
+## Key Success Metrics
+
+- 1,000 registered developer accounts within 3 months
+- 50 paid subscribers within 6 months
+- API uptime 99.9%
+- Response time p50 under 50ms
+- Zero critical accuracy bugs (wrong calculation results)
+
+## Open Questions
+
+- Should the expression evaluator support variable assignment (`x = 5; 2*x + 3`) or only single expressions?
+- Should results be returned as strings (preserving precision) or JSON numbers?
+- Should implicit multiplication be supported (`2pi` meaning `2 * pi`)?
+```

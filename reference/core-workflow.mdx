@@ -1,0 +1,170 @@
+---
+title: "Core workflow reference: the main AI-DLC rule file"
+description: "Complete reference for core-workflow.md — the primary steering rule governing rule loading, content validation, audit logging, and phase execution."
+---
+
+The `core-workflow.md` file is the primary steering document for the AI-DLC workflow. Every time you start a software development request, your AI agent reads this file first and follows its instructions to run the correct phases, load supporting rule details, validate content, and maintain a complete audit trail. All other rule files in the release package are referenced from here and loaded on demand.
+
+The file lives at `aidlc-rules/aws-aidlc-rules/core-workflow.md` inside the release package. Once you install AI-DLC for your platform, the agent reads this file automatically — you never invoke it directly.
+
+## Rule details loading
+
+The first mandatory action when any phase begins is to locate the rule details directory. The agent checks four paths in order and uses the first one that exists:
+
+```text
+1. .aidlc/aidlc-rules/aws-aidlc-rule-details/      ← AI-assisted setup
+2. .aidlc-rule-details/                              ← Cursor, Cline, Claude Code, GitHub Copilot
+3. .kiro/aws-aidlc-rule-details/                     ← Kiro IDE and Kiro CLI
+4. .amazonq/aws-aidlc-rule-details/                  ← Amazon Q Developer
+```
+
+All subsequent references to rule detail files — for example, `common/process-overview.md` or `inception/workspace-detection.md` — are relative to whichever path resolves first. This means the same rule set works regardless of which IDE or agent you use.
+
+### Common rules loaded at startup
+
+Four common rules are always loaded before any phase begins:
+
+| File | Purpose |
+|------|---------|
+| `common/process-overview.md` | Workflow overview and three-phase lifecycle reference |
+| `common/session-continuity.md` | Session resumption guidance for continuing prior work |
+| `common/content-validation.md` | Content validation requirements before any file is written |
+| `common/question-format-guide.md` | Question formatting rules for structured user input |
+
+## Extensions loading
+
+At workflow start, the agent scans the `extensions/` directory recursively but loads **only** `*.opt-in.md` files — lightweight prompts used to ask you whether to enable each extension. Full rules files are never loaded at this point.
+
+<Steps>
+  <Step title="Scan extensions directory">
+    The agent lists all subdirectories under `extensions/` (for example, `extensions/security/`, `extensions/compliance/`).
+  </Step>
+  <Step title="Load opt-in files only">
+    For each subdirectory, the agent loads only `*.opt-in.md` files. The corresponding rules file is derived by naming convention: strip `.opt-in.md` and append `.md` (for example, `security-baseline.opt-in.md` → `security-baseline.md`).
+  </Step>
+  <Step title="Present opt-in prompts">
+    During Requirements Analysis, opt-in prompts from the loaded files are presented to you. Extensions without a matching `*.opt-in.md` file are always enforced — their rules files are loaded immediately at startup.
+  </Step>
+  <Step title="Load rules on opt-in">
+    When you opt in to an extension, the agent loads the corresponding rules file at that point. When you opt out, the full rules file is never loaded, saving context.
+  </Step>
+</Steps>
+
+Once loaded, extension rules are hard constraints. At each stage, the agent evaluates which extension rules apply to the current work and enforces only those. Non-compliance with any applicable enabled extension rule is a blocking finding — the agent will not present stage completion until it is resolved.
+
+## Content validation
+
+Before creating any file, the agent validates content according to `common/content-validation.md`:
+
+- Validate Mermaid diagram syntax; provide a text-based alternative if validation fails
+- Validate ASCII art diagrams using only the allowed character set (`+`, `-`, `|`, `^`, `v`, `<`, `>`, spaces)
+- Escape special characters properly in embedded code blocks
+- Test content parsing compatibility before writing
+
+## Question file format
+
+Questions are never asked in chat. All clarifying questions are placed in dedicated question files using the format defined in `common/question-format-guide.md`:
+
+```markdown
+## Question 1
+What is the primary user authentication method?
+
+A) Username and password
+B) Social media login (Google, Facebook)
+C) Single Sign-On (SSO)
+D) Multi-factor authentication
+E) Other (please describe after [Answer]: tag below)
+
+[Answer]: 
+```
+
+Every question includes an "Other" option as the last choice. You fill in your answer after the `[Answer]:` tag directly in the file, then tell the agent when you are done. The agent reads the file, validates all answers, checks for contradictions, and proceeds.
+
+## Custom welcome message
+
+At the start of any new software development request, the agent loads `common/welcome-message.md` and displays its contents exactly once. On subsequent interactions in the same session, this file is not reloaded to conserve context.
+
+## Key principles
+
+<CardGroup cols={2}>
+  <Card title="Adaptive Execution" icon="sliders">
+    Only stages that add value to your specific request are executed. Simple requests stay efficient; complex ones receive full treatment.
+  </Card>
+  <Card title="Transparent Planning" icon="eye">
+    The agent always shows you the execution plan before starting. You can see exactly which stages will run and why.
+  </Card>
+  <Card title="User Control" icon="hand">
+    You can request stage inclusion or exclusion at any gate. The plan is a recommendation, not a mandate.
+  </Card>
+  <Card title="Progress Tracking" icon="list-check">
+    `aidlc-state.md` is updated continuously with executed and skipped stages, current status, and extension configuration.
+  </Card>
+  <Card title="Complete Audit Trail" icon="file-lines">
+    Every user input and AI response is logged in `audit.md` with ISO 8601 timestamps, captured verbatim — never summarized.
+  </Card>
+  <Card title="No Emergent Behavior" icon="ban">
+    Construction phases use exactly the standardized 2-option completion messages defined in their rule files. No 3-option menus or other patterns are permitted.
+  </Card>
+</CardGroup>
+
+## Plan-level checkbox enforcement
+
+Whenever the workflow produces a plan file with checkboxes, strict rules apply:
+
+<Note>
+Every plan step must be marked `[x]` immediately after the work it describes is completed — in the same interaction, with no exceptions. The agent never completes work without updating the corresponding checkbox.
+</Note>
+
+AI-DLC uses a two-level checkbox tracking system:
+
+- **Plan-level**: Tracks detailed execution progress within each stage (for example, `aidlc-docs/construction/plans/{unit-name}-code-generation-plan.md`)
+- **Stage-level**: Tracks overall workflow progress in `aidlc-docs/aidlc-state.md`
+
+All updates happen in the same interaction where the work is completed.
+
+## Prompts logging requirements
+
+All user inputs are captured in `aidlc-docs/audit.md` using the following format:
+
+```markdown
+## [Stage Name or Interaction Type]
+**Timestamp**: [ISO 8601 timestamp]
+**User Input**: "[Complete raw user input — never summarized]"
+**AI Response**: "[AI's response or action taken]"
+**Context**: [Stage, action, or decision made]
+
+---
+```
+
+<Warning>
+The agent must always append to `audit.md` using an edit operation — never overwrite the entire file. Overwriting causes duplication and destroys the audit history.
+</Warning>
+
+## aidlc-docs/ directory structure
+
+All documentation artifacts are written to `aidlc-docs/` at your workspace root. Application code always goes to the workspace root — never inside `aidlc-docs/`.
+
+```text
+<WORKSPACE-ROOT>/                   # Application code lives here
+├── [project-specific structure]    # Varies by project type
+│
+└── aidlc-docs/                     # Documentation only
+    ├── inception/                  # Inception phase artifacts
+    │   ├── plans/
+    │   ├── reverse-engineering/    # Brownfield projects only
+    │   ├── requirements/
+    │   ├── user-stories/
+    │   └── application-design/
+    ├── construction/               # Construction phase artifacts
+    │   ├── plans/
+    │   ├── {unit-name}/
+    │   │   ├── functional-design/
+    │   │   ├── nfr-requirements/
+    │   │   ├── nfr-design/
+    │   │   ├── infrastructure-design/
+    │   │   └── code/               # Markdown summaries only
+    │   └── build-and-test/
+    ├── operations/                 # Placeholder for future expansion
+    ├── aidlc-state.md              # Stage progress and extension config
+    └── audit.md                    # Append-only interaction log
+```

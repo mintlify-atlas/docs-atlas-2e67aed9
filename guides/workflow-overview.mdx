@@ -1,0 +1,187 @@
+---
+title: "AI-DLC workflow overview and adaptive stage selection"
+description: "How AI-DLC adapts to your project type and complexity: which stages always run, which are conditional, and how the approval flow works."
+---
+
+AI-DLC runs when you start a message with **"Using AI-DLC, ..."**. From that trigger, the workflow takes over: it scans your workspace, assesses your request, and selects only the stages that add value for your specific situation. You never configure the workflow up front — the AI decides what to execute based on what you're building and how complex it is.
+
+## The adaptive principle
+
+At the start of every workflow, AI-DLC evaluates four factors to determine which stages to run and how deeply to execute each one:
+
+1. **User intent and clarity** — how specific and well-defined your request is
+2. **Existing codebase state** — whether you're starting from scratch (greenfield) or working in an existing project (brownfield)
+3. **Complexity and scope** — a one-file change versus a system-wide transformation
+4. **Risk and impact** — isolated changes versus production-critical systems
+
+This assessment shapes both _which_ stages execute and _how much detail_ each stage produces. A simple bug fix skips most of the Inception stages and runs a lean requirements analysis. A new multi-service system may run every stage at comprehensive depth.
+
+## Greenfield vs. brownfield
+
+The most significant fork in the workflow is whether your workspace has existing code.
+
+- **Greenfield** — empty workspace. AI-DLC proceeds directly from Workspace Detection to Requirements Analysis.
+- **Brownfield** — existing codebase detected. AI-DLC runs Reverse Engineering first, analyzing your code to produce architecture, API, and component documentation before gathering requirements.
+
+This distinction matters because brownfield projects require AI-DLC to understand what already exists before it can reason about what should change.
+
+## Stage overview
+
+The workflow spans two active phases (Inception and Construction) plus a placeholder Operations phase. Every stage in the table below is either **ALWAYS** executed or **CONDITIONAL** — evaluated independently for each project.
+
+| Stage | Phase | Execution |
+|---|---|---|
+| Workspace Detection | Inception | ALWAYS |
+| Reverse Engineering | Inception | CONDITIONAL — brownfield only |
+| Requirements Analysis | Inception | ALWAYS (adaptive depth) |
+| User Stories | Inception | CONDITIONAL |
+| Workflow Planning | Inception | ALWAYS |
+| Application Design | Inception | CONDITIONAL |
+| Units Generation | Inception | CONDITIONAL |
+| Functional Design | Construction (per unit) | CONDITIONAL |
+| NFR Requirements | Construction (per unit) | CONDITIONAL |
+| NFR Design | Construction (per unit) | CONDITIONAL |
+| Infrastructure Design | Construction (per unit) | CONDITIONAL |
+| Code Generation | Construction (per unit) | ALWAYS |
+| Build and Test | Construction | ALWAYS |
+
+<Note>
+Workflow Planning always produces a visible execution plan showing exactly which stages will run and which will be skipped, with a rationale for each decision. You can request changes to the plan before it executes.
+</Note>
+
+## The complete workflow
+
+The diagram below shows all stages, the conditional paths (dashed lines), and how the phases connect.
+
+```mermaid
+flowchart TD
+    Start(["User Request"])
+
+    subgraph INCEPTION["🔵 INCEPTION PHASE"]
+        WD["Workspace Detection<br/><b>ALWAYS</b>"]
+        RE["Reverse Engineering<br/><b>CONDITIONAL</b>"]
+        RA["Requirements Analysis<br/><b>ALWAYS</b>"]
+        Stories["User Stories<br/><b>CONDITIONAL</b>"]
+        WP["Workflow Planning<br/><b>ALWAYS</b>"]
+        AppDesign["Application Design<br/><b>CONDITIONAL</b>"]
+        UnitsG["Units Generation<br/><b>CONDITIONAL</b>"]
+    end
+
+    subgraph CONSTRUCTION["🟢 CONSTRUCTION PHASE"]
+        FD["Functional Design<br/><b>CONDITIONAL</b>"]
+        NFRA["NFR Requirements<br/><b>CONDITIONAL</b>"]
+        NFRD["NFR Design<br/><b>CONDITIONAL</b>"]
+        ID["Infrastructure Design<br/><b>CONDITIONAL</b>"]
+        CG["Code Generation<br/><b>ALWAYS</b>"]
+        BT["Build and Test<br/><b>ALWAYS</b>"]
+    end
+
+    subgraph OPERATIONS["🟡 OPERATIONS PHASE"]
+        OPS["Operations<br/><b>PLACEHOLDER</b>"]
+    end
+
+    Start --> WD
+    WD -.-> RE
+    WD --> RA
+    RE --> RA
+
+    RA -.-> Stories
+    RA --> WP
+    Stories --> WP
+
+    WP -.-> AppDesign
+    WP -.-> UnitsG
+    AppDesign -.-> UnitsG
+    UnitsG --> FD
+    FD -.-> NFRA
+    NFRA -.-> NFRD
+    NFRD -.-> ID
+
+    WP --> CG
+    FD --> CG
+    NFRA --> CG
+    NFRD --> CG
+    ID --> CG
+    CG -.->|Next Unit| FD
+    CG --> BT
+    BT -.-> OPS
+    BT --> End(["Complete"])
+
+    style WD fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
+    style RA fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
+    style WP fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
+    style CG fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
+    style BT fill:#4CAF50,stroke:#1B5E20,stroke-width:3px,color:#fff
+    style OPS fill:#BDBDBD,stroke:#424242,stroke-width:2px,stroke-dasharray: 5 5,color:#000
+    style RE fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style Stories fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style AppDesign fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style UnitsG fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style FD fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style NFRA fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style NFRD fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style ID fill:#FFA726,stroke:#E65100,stroke-width:3px,stroke-dasharray: 5 5,color:#000
+    style INCEPTION fill:#BBDEFB,stroke:#1565C0,stroke-width:3px, color:#000
+    style CONSTRUCTION fill:#C8E6C9,stroke:#2E7D32,stroke-width:3px, color:#000
+    style OPERATIONS fill:#FFF59D,stroke:#F57F17,stroke-width:3px, color:#000
+    style Start fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#000
+    style End fill:#CE93D8,stroke:#6A1B9A,stroke-width:3px,color:#000
+
+    linkStyle default stroke:#333,stroke-width:2px
+```
+
+## The question → doc → approval flow
+
+AI-DLC never asks clarifying questions inline in the chat. Instead, it writes questions to a markdown file, stops, and waits for you to answer there. This keeps a durable, team-visible record of every decision.
+
+<Steps>
+  <Step title="AI-DLC creates a question file">
+    At stages that need clarification, AI-DLC writes a file such as `aidlc-docs/inception/requirements/requirement-verification-questions.md` and stops. It will not proceed until you respond.
+  </Step>
+  <Step title="You fill in your answers">
+    Open the file and fill in each `[Answer]:` tag. Questions use multiple-choice format with options labeled A, B, C, D, and an X option for custom responses when none of the provided choices fit.
+
+    ```markdown
+    ## Question: Deployment model
+    Where will this service be deployed?
+
+    A) AWS Lambda (serverless)
+    B) AWS ECS Fargate (containerized)
+    C) Existing on-premises infrastructure
+    X) Other (please describe after [Answer]: tag below)
+
+    [Answer]: B
+    ```
+  </Step>
+  <Step title="Tell the AI your answers are ready">
+    Return to the chat and say: "We have answered your clarification questions. Please re-read the file and proceed." Asking the AI to explicitly re-read the file ensures it loads your latest edits from disk.
+  </Step>
+  <Step title="AI-DLC validates and continues">
+    The AI reads your answers, checks for remaining ambiguities, and either asks follow-up questions or proceeds to generate the next artifact.
+  </Step>
+  <Step title="Review the artifact at the approval gate">
+    At the end of each stage, AI-DLC presents a completion message with two choices: **Request Changes** or **Approve and Continue**. Read the generated artifact before approving. Only advance when you're satisfied.
+  </Step>
+</Steps>
+
+<Tip>
+Every gap you fill in before starting — through a vision document or technical environment document — is one fewer clarifying question during Requirements Analysis.
+</Tip>
+
+## Adaptive depth
+
+When a stage executes, it always creates all of its defined artifacts. What adapts is the _level of detail_ within those artifacts:
+
+- **Minimal** — concise, essential detail for simple or clear requests
+- **Standard** — functional and non-functional requirements for normal complexity
+- **Comprehensive** — detailed artifacts with traceability for complex, high-risk work
+
+The AI determines depth from the problem characteristics, not from a fixed configuration. You can also influence it directly:
+
+```text
+Keep this at minimal depth — we just need the basic structure documented.
+```
+
+```text
+This is a production-critical component. Please run at comprehensive depth.
+```

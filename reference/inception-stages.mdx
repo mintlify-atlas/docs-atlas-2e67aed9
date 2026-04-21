@@ -1,0 +1,232 @@
+---
+title: "Inception phase stage reference: every stage listed"
+description: "Trigger conditions, execution steps, and output artifacts for every Inception stage — from Workspace Detection through Units Generation."
+---
+
+The Inception phase determines **what** to build and **why**. It runs before any code is written and produces the planning artifacts that guide the Construction phase. Some stages always execute; others are conditional based on your project type, complexity, and what the AI assesses as valuable for your specific request.
+
+<Info>
+The Inception phase always ends with Workflow Planning, which produces the execution plan that determines exactly which Construction stages will run and at what depth.
+</Info>
+
+<AccordionGroup>
+  <Accordion title="Workspace Detection — always executes">
+    Workspace Detection is the first stage of every AI-DLC session. It runs automatically and requires no user approval — the agent proceeds immediately after reporting its findings.
+
+    **Execution steps:**
+
+    <Steps>
+      <Step title="Check for existing AI-DLC project">
+        The agent looks for `aidlc-docs/aidlc-state.md`. If it exists, the agent resumes from the last completed phase and loads prior context.
+      </Step>
+      <Step title="Scan for existing code">
+        The agent scans for source files (`.java`, `.py`, `.js`, `.ts`, `.go`, `.rs`, and others), build files (`pom.xml`, `package.json`, `build.gradle`), and project structure indicators to classify the workspace.
+      </Step>
+      <Step title="Classify the project">
+        Based on findings, the project is classified as **greenfield** (no existing code) or **brownfield** (existing codebase). For brownfield projects, the agent also checks whether Reverse Engineering artifacts already exist and whether they are current.
+      </Step>
+      <Step title="Create initial state file">
+        The agent creates `aidlc-docs/aidlc-state.md` recording project type, workspace root, and initial stage progress.
+      </Step>
+      <Step title="Report and proceed">
+        The agent presents a completion summary and proceeds automatically — no approval required.
+      </Step>
+    </Steps>
+
+    **Output artifacts:**
+
+    | Artifact | Notes |
+    |----------|-------|
+    | `aidlc-docs/aidlc-state.md` | Created with project type, workspace root, and stage tracking |
+    | `aidlc-docs/audit.md` | Initial entry logging the user request and workspace findings |
+
+    **Completion message format:**
+
+    For greenfield projects: announces project type and proceeds to Requirements Analysis.
+
+    For brownfield projects: announces project type, summarizes findings, and proceeds to Reverse Engineering (if no existing artifacts) or Requirements Analysis (if current artifacts exist).
+  </Accordion>
+
+  <Accordion title="Reverse Engineering — brownfield only">
+    Reverse Engineering analyzes an existing codebase and produces a comprehensive set of design artifacts before requirements are gathered. These artifacts give the agent deep understanding of your system's architecture, APIs, business transactions, and dependencies.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | Existing codebase detected, no prior RE artifacts | Execute Reverse Engineering |
+    | Existing codebase, artifacts exist and are current | Skip — load existing artifacts |
+    | Existing codebase, artifacts are stale (codebase changed) | Re-execute to refresh |
+    | User explicitly requests re-run | Execute regardless of artifact state |
+    | Greenfield project (no existing code) | Skip entirely |
+
+    **Generated artifacts** (all written to `aidlc-docs/inception/reverse-engineering/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `business-overview.md` | Business context diagram, business transactions, business dictionary, per-component business descriptions |
+    | `architecture.md` | System architecture diagram, component descriptions, data flow, integration points, infrastructure components |
+    | `code-structure.md` | Build system, key classes/modules, design patterns, existing file inventory |
+    | `api-documentation.md` | REST APIs, internal APIs, and data models |
+    | `component-inventory.md` | All packages organized by type: application, infrastructure, shared, test |
+    | `technology-stack.md` | Languages, frameworks, infrastructure, build tools, testing tools |
+    | `dependencies.md` | Internal and external dependency graphs and relationships |
+    | `code-quality-assessment.md` | Test coverage, code quality indicators, technical debt, patterns and anti-patterns |
+    | `reverse-engineering-timestamp.md` | Analysis metadata and artifact checklist |
+
+    **Completion behavior:** Requires explicit user approval. The agent presents a summary of findings and waits for you to either request changes or approve and continue to Requirements Analysis.
+  </Accordion>
+
+  <Accordion title="Requirements Analysis — always executes, adaptive depth">
+    Requirements Analysis always runs, but the level of detail it applies adapts to the complexity and clarity of your request. The agent assumes the role of a product owner and works to understand what you need before any design or code work begins.
+
+    **Depth levels:**
+
+    | Depth | When used | What happens |
+    |-------|-----------|--------------|
+    | **Minimal** | Request is clear and simple; requirements obvious | Document intent analysis only; skip or minimize clarifying questions |
+    | **Standard** | Normal complexity; some clarification needed | Gather functional and non-functional requirements; ask targeted questions |
+    | **Comprehensive** | Complex project, multiple stakeholders, high risk | Full requirements with traceability; detailed clarifying questions across all requirement areas |
+
+    **Completeness analysis areas** — the agent evaluates all of these and asks about any that are unclear:
+
+    - Functional requirements: core features, user interactions, system behaviors
+    - Non-functional requirements: performance, security, scalability, usability
+    - User scenarios: use cases, user journeys, edge cases, error scenarios
+    - Business context: goals, constraints, success criteria, stakeholder needs
+    - Technical context: integration points, data requirements, system boundaries
+    - Quality attributes: reliability, maintainability, testability, accessibility
+
+    **Generated artifacts:**
+
+    | Artifact | Notes |
+    |----------|-------|
+    | `aidlc-docs/inception/requirements/requirement-verification-questions.md` | Clarifying questions with `[Answer]:` tags; always created unless requirements are exceptionally clear |
+    | `aidlc-docs/inception/requirements/requirements.md` | Functional and non-functional requirements with intent analysis summary |
+
+    **Extension opt-in:** During this stage, the agent presents opt-in prompts for any loaded extensions (from `*.opt-in.md` files). Your answers determine which extension rules are enabled for the rest of the workflow.
+
+    **Completion behavior:** Requires explicit user approval. The agent presents the requirements document location and offers options to request changes or approve and continue.
+  </Accordion>
+
+  <Accordion title="User Stories — conditional">
+    User Stories creates user archetypes and story sets that describe how people interact with the system. This stage runs as a two-part process within a single stage: Planning then Generation.
+
+    **Trigger conditions:**
+
+    The agent uses a multi-factor assessment to decide whether user stories add value.
+
+    | Condition | Likelihood |
+    |-----------|-----------|
+    | New user-facing features or functionality | Always execute |
+    | Changes affecting user workflows or interactions | Always execute |
+    | Multiple user types or personas involved | Always execute |
+    | Complex business requirements with acceptance criteria | Always execute |
+    | Customer-facing API or service changes | Always execute |
+    | Modifications to existing user-facing features | Likely execute |
+    | Backend changes that indirectly affect user experience | Likely execute |
+    | Integration work that impacts user workflows | Likely execute |
+    | Pure internal refactoring with zero user impact | Skip |
+    | Simple bug fixes with clear, isolated scope | Skip |
+    | Infrastructure changes with no user-facing effects | Skip |
+    | Documentation-only updates | Skip |
+
+    When in doubt, the agent favors inclusion — especially for requests with business stakeholder involvement or where requirements clarity is valuable.
+
+    **Two-part process:**
+
+    <Steps>
+      <Step title="Part 1 — Planning">
+        The agent creates a story plan with targeted questions, collects your answers, analyzes for ambiguities, and presents the plan for approval before generating any stories.
+      </Step>
+      <Step title="Part 2 — Generation">
+        After you approve the plan, the agent generates user stories and personas following the approved methodology.
+      </Step>
+    </Steps>
+
+    **Generated artifacts** (written to `aidlc-docs/inception/user-stories/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `stories.md` | User stories following INVEST criteria with acceptance criteria |
+    | `personas.md` | User archetypes, characteristics, and persona-to-story mappings |
+
+    **Completion behavior:** Requires explicit user approval after Part 2 completes.
+  </Accordion>
+
+  <Accordion title="Workflow Planning — always executes">
+    Workflow Planning synthesizes everything learned during Inception and produces the execution plan that governs the entire Construction phase. It always executes and is the final Inception stage before construction begins.
+
+    **What the agent loads:**
+
+    - Reverse Engineering artifacts (if brownfield)
+    - Intent analysis from Requirements Analysis
+    - Requirements document (if executed)
+    - User stories (if executed)
+
+    **What the agent produces:**
+
+    - Determination of which Construction stages to run, and at what depth
+    - Multi-package change sequence for brownfield projects
+    - Mermaid workflow visualization of the complete execution plan (validated before writing)
+    - The `execution-plan.md` file in `aidlc-docs/inception/plans/`
+
+    **Completion behavior:** Requires explicit user approval. The agent presents its recommendations and emphasizes that you can override any stage decision — request additions, removals, or depth changes before approving.
+  </Accordion>
+
+  <Accordion title="Application Design — conditional">
+    Application Design produces a high-level component and service structure for the system before code generation begins. It runs when new components or services need to be defined.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | New components or services needed | Execute |
+    | Component methods and business rules need definition | Execute |
+    | Service layer design required | Execute |
+    | Component dependencies need clarification | Execute |
+    | Changes within existing component boundaries | Skip |
+    | No new components or methods | Skip |
+    | Pure implementation changes | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/inception/application-design/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `application-design.md` | Consolidated design document |
+    | `components.md` | Component definitions, responsibilities, and interfaces |
+    | `component-methods.md` | Method signatures, purposes, and input/output types |
+    | `services.md` | Service definitions, responsibilities, and orchestration patterns |
+    | `component-dependency.md` | Dependency matrix and communication patterns between components |
+
+    **Completion behavior:** Requires explicit user approval before proceeding to Units Generation or Construction.
+  </Accordion>
+
+  <Accordion title="Units Generation — conditional">
+    Units Generation decomposes the system into discrete units of work — each unit becomes a self-contained package that moves through the full Construction per-unit loop independently.
+
+    **Trigger conditions:**
+
+    | Condition | Action |
+    |-----------|--------|
+    | System needs decomposition into multiple services or modules | Execute |
+    | Complex system requiring structured breakdown | Execute |
+    | Single simple unit | Skip |
+    | No decomposition needed | Skip |
+    | Straightforward single-component implementation | Skip |
+
+    **Generated artifacts** (written to `aidlc-docs/inception/application-design/`):
+
+    | Artifact | Contents |
+    |----------|----------|
+    | `unit-of-work.md` | Unit definitions and responsibilities |
+    | `unit-of-work-dependency.md` | Dependency matrix and sequencing between units |
+    | `unit-of-work-story-map.md` | Mapping of user stories to units |
+
+    <Note>
+    For single-unit projects, the model may simplify naming — for example, using `code-generation-plan.md` instead of `{unit-name}-code-generation-plan.md` throughout the Construction phase.
+    </Note>
+
+    **Completion behavior:** Requires explicit user approval. After approval, the Construction phase begins with the first unit's per-unit loop.
+  </Accordion>
+</AccordionGroup>

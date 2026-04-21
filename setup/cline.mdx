@@ -1,0 +1,148 @@
+---
+title: "Set up AI-DLC with the Cline VS Code extension"
+description: "Add AI-DLC to Cline using a .clinerules directory (recommended) or an AGENTS.md file, and verify the rule is active in the Cline chat interface."
+---
+
+AI-DLC integrates with Cline through its project rules system. You can set it up using either a `.clinerules/` directory (recommended) for explicit rule management, or a plain `AGENTS.md` file as a simpler alternative. Both approaches place the rule details in `.aidlc-rule-details/` at the project root.
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Option 1: .clinerules directory (recommended)
+
+The `.clinerules/` directory is Cline's standard location for project-scoped rules. Rules placed here appear in the Cline chat Rules popover, where you can toggle them on or off.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .clinerules
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md .clinerules/
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".clinerules"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".clinerules\"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .clinerules
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".clinerules\"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    ```text
+    <project-root>/
+    ├── .clinerules/
+    │   └── core-workflow.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+## Option 2: AGENTS.md (simple alternative)
+
+This option copies the core workflow file to `AGENTS.md` at the project root. Cline detects this file automatically.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md ./AGENTS.md
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\AGENTS.md"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\AGENTS.md"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    ```text
+    <project-root>/
+    ├── AGENTS.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+1. Open the **Cline** chat interface in VS Code.
+2. Look for the **Rules** popover below the chat input field.
+3. Confirm that `core-workflow.md` is listed and toggled on.
+
+<Frame caption="AI-DLC rules shown in Cline chat Rules popover">
+  <img src="https://raw.githubusercontent.com/awslabs/aidlc-workflows/main/assets/images/cline-ide-aidlc-rules-loaded.png" alt="Cline chat interface showing core-workflow.md listed and active in the Rules popover" />
+</Frame>
+
+<Info>
+  You can toggle the rule on or off at any time using the Rules popover without removing any files.
+</Info>
+
+## Start using AI-DLC
+
+Once the rule is active, begin any Cline session by stating your intent starting with **"Using AI-DLC, ..."**. The workflow activates automatically and guides you from there.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

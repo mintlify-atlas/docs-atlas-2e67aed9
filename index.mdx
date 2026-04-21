@@ -1,97 +1,80 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "AI-DLC: Adaptive AI-Driven Development Workflow"
+description: "AI-DLC steers AI coding agents through adaptive inception, construction, and operations phases — with human approval gates at every step."
 ---
 
-## Setting up
+AI-DLC (AI-Driven Development Life Cycle) is an open-source methodology that brings structure and quality to AI-assisted software development. Instead of freeform vibe coding, AI-DLC guides your AI coding agent through a three-phase adaptive workflow — analyzing your request, planning intelligently, generating code, and building tests — while requiring your explicit approval before every major transition.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get AI-DLC running in your project in under five minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="How it works" icon="diagram-project" href="/how-it-works">
+    Understand the three-phase adaptive workflow and how stages are selected
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Platform setup" icon="sliders" href="/setup/kiro">
+    Step-by-step setup for Kiro, Cursor, Claude Code, Copilot, and more
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Add security, testing, and custom rules on top of the core workflow
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What AI-DLC does
 
-Everything you need to create world-class documentation.
+AI-DLC works by placing a set of markdown rule files into your project. Your AI coding agent reads these rules and follows a structured workflow whenever you start a request with **"Using AI-DLC, ..."**. The workflow adapts to your request — simple changes skip unnecessary stages, complex changes get the full treatment.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={3}>
+  <Card title="Inception phase" icon="lightbulb" href="/guides/inception-phase">
+    Requirements, user stories, application design, and workflow planning
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Construction phase" icon="hammer" href="/guides/construction-phase">
+    Functional design, NFR requirements, code generation, and build & test
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Human in the loop" icon="circle-check" href="/guides/best-practices">
+    Explicit approval gates at every phase — you review before anything proceeds
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Supported platforms
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+AI-DLC works with all major AI coding agents by adapting to each platform's native rules mechanism.
+
+<CardGroup cols={2}>
+  <Card title="Kiro" icon="k" href="/setup/kiro">
+    Uses Kiro Steering Files — works in both IDE and CLI modes
+  </Card>
+  <Card title="Amazon Q Developer" icon="aws" href="/setup/amazon-q">
+    Uses Amazon Q Rules in your project workspace
+  </Card>
+  <Card title="Cursor" icon="arrow-pointer" href="/setup/cursor">
+    Uses Cursor Rules with always-apply frontmatter
+  </Card>
+  <Card title="Cline" icon="terminal" href="/setup/cline">
+    Uses `.clinerules` directory for project rules
+  </Card>
+  <Card title="Claude Code" icon="c" href="/setup/claude-code">
+    Uses `CLAUDE.md` project memory file
+  </Card>
+  <Card title="GitHub Copilot" icon="github" href="/setup/github-copilot">
+    Uses `.github/copilot-instructions.md` custom instructions
+  </Card>
+</CardGroup>
+
+## Get started in three steps
+
+<Steps>
+  <Step title="Download the latest release">
+    Download `ai-dlc-rules-v<release>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to a folder outside your project (e.g., `~/Downloads`).
+  </Step>
+  <Step title="Set up your platform">
+    Follow the setup guide for your AI coding agent. Each platform requires copying the rules to a specific location in your project.
+  </Step>
+  <Step title="Start your first workflow">
+    In your agent's chat, say **"Using AI-DLC, build a REST API for managing tasks."** The workflow activates and guides you from there.
+  </Step>
+</Steps>
+
+<Note>
+  AI-DLC is a methodology, not a tool — you don't install a package or run a CLI. The rules are markdown files that your AI agent reads and follows.
+</Note>

@@ -1,0 +1,218 @@
+---
+title: "AI-DLC security baseline extension: 15 blocking rules"
+description: "Fifteen blocking rules that enforce encryption, access control, input validation, authentication, and monitoring across every AI-DLC stage."
+---
+
+The security baseline extension adds fifteen cross-cutting security rules to your AI-DLC workflow. When enabled, these rules apply to every phase — from Requirements Analysis through Code Generation — and block stage completion until each applicable rule is verified as compliant.
+
+<Warning>
+  The security extension rules are provided as a directional reference for building effective security rules within AI-DLC workflows. Each organization should build, customize, and thoroughly test their own security rules before deploying in production workflows.
+</Warning>
+
+## Opt-in during Requirements Analysis
+
+When the extension is loaded, the AI presents the following question during Requirements Analysis:
+
+```text
+## Question: Security Extensions
+Should security extension rules be enforced for this project?
+
+A) Yes — enforce all SECURITY rules as blocking constraints
+   (recommended for production-grade applications)
+B) No — skip all SECURITY rules
+   (suitable for PoCs, prototypes, and experimental projects)
+X) Other (please describe after [Answer]: tag below)
+
+[Answer]:
+```
+
+If you select **A**, the full `security-baseline.md` rule file is loaded and all fifteen rules become blocking constraints. If you select **B**, the rules file is never loaded.
+
+## Blocking finding behavior
+
+A non-compliant security rule is a **blocking finding**:
+
+1. The finding is listed in the stage completion message under a "Security Findings" section with the rule ID and description.
+2. The stage does not present the "Continue to Next Stage" option until the finding is resolved.
+3. The finding is logged in `aidlc-docs/audit.md` with the rule ID, description, and stage context.
+
+If a rule is not applicable to the current project (for example, SECURITY-01 when the project has no data stores), the AI marks it **N/A** — this is not a blocking finding.
+
+## Rules
+
+<AccordionGroup>
+  <Accordion title="SECURITY-01: Encryption at rest and in transit">
+    Every data persistence store (databases, object storage, file systems, caches) must have encryption at rest enabled using a managed or customer-managed key service, and encryption in transit enforced with TLS 1.2 or higher for all data movement.
+
+    **Verification**:
+    - No storage resource is defined without an encryption configuration block
+    - No database connection string uses an unencrypted protocol
+    - Object storage enforces encryption at rest and rejects non-TLS requests via policy
+    - Database instances have storage encryption enabled and enforce TLS connections
+  </Accordion>
+
+  <Accordion title="SECURITY-02: Access logging on network intermediaries">
+    Every network-facing intermediary that handles external traffic must have access logging enabled. This includes load balancers (logs to a persistent store), API gateways (execution and access logging to a centralized log service), and CDN distributions (standard or real-time logs).
+
+    **Verification**:
+    - No load balancer resource is defined without access logging enabled
+    - No API gateway stage is defined without access logging configured
+    - No CDN distribution is defined without logging configuration
+  </Accordion>
+
+  <Accordion title="SECURITY-03: Application-level logging">
+    Every deployed application component must include structured logging infrastructure with a configured logging framework, output directed to a centralized log service, and log entries that include timestamp, correlation/request ID, log level, and message. Sensitive data must never appear in log output.
+
+    **Verification**:
+    - Every service or function entry point includes a configured logger
+    - No ad-hoc logging statements are used as the primary logging mechanism in production code
+    - Log configuration routes output to a centralized log service
+    - No secrets, tokens, or PII are logged
+  </Accordion>
+
+  <Accordion title="SECURITY-04: HTTP security headers for web applications">
+    All HTML-serving endpoints must set the following response headers:
+
+    | Header | Required value |
+    |---|---|
+    | `Content-Security-Policy` | Restrictive policy (at minimum: `default-src 'self'`) |
+    | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` |
+    | `X-Content-Type-Options` | `nosniff` |
+    | `X-Frame-Options` | `DENY` (or `SAMEORIGIN` if framing is required) |
+    | `Referrer-Policy` | `strict-origin-when-cross-origin` |
+
+    Note: `X-XSS-Protection` is deprecated in modern browsers — use `Content-Security-Policy` instead.
+
+    **Verification**:
+    - Middleware or response interceptor sets all required headers
+    - CSP policy does not use `unsafe-inline` or `unsafe-eval` without documented justification
+    - HSTS max-age is at least 31536000 (one year)
+  </Accordion>
+
+  <Accordion title="SECURITY-05: Input validation on all API parameters">
+    Every API endpoint (REST, GraphQL, gRPC, WebSocket) must validate all input parameters before processing, including type checking, length and size bounds, format validation using allowlists, sanitization of HTML and script content, and parameterized queries for all database operations.
+
+    **Verification**:
+    - Every API handler uses a validation library or schema
+    - No raw user input is concatenated into SQL, NoSQL, or OS commands
+    - String inputs have explicit max-length constraints
+    - Request body size limits are configured at the framework or gateway level
+  </Accordion>
+
+  <Accordion title="SECURITY-06: Least-privilege access policies">
+    Every identity and access management policy, role, or permission boundary must follow least privilege: specific resource identifiers (never wildcards unless documented), specific actions (never wildcard actions), scoped conditions where possible, and separate read and write permissions.
+
+    **Verification**:
+    - No policy contains wildcard actions or wildcard resources without a documented exception
+    - No service role has broader permissions than what the service actually calls
+    - Inline policies are avoided in favor of managed policies where possible
+    - Every role has a trust policy scoped to the specific service or account
+  </Accordion>
+
+  <Accordion title="SECURITY-07: Restrictive network configuration">
+    All network configurations (security groups, network ACLs, route tables) must follow deny-by-default: only open required ports, no inbound rule with source `0.0.0.0/0` except for public load balancers on ports 80/443, no outbound `0.0.0.0/0` unless justified, private subnets without direct internet gateway routes, and private endpoints for cloud service access where available.
+
+    **Verification**:
+    - No firewall rule allows inbound `0.0.0.0/0` on any port other than 80/443 on a public load balancer
+    - Database and application firewall rules restrict source to specific CIDR blocks or security group references
+    - Private subnets route through a NAT gateway (not an internet gateway)
+    - Private endpoints are used for high-traffic cloud service calls
+  </Accordion>
+
+  <Accordion title="SECURITY-08: Application-level access control">
+    Every endpoint that accesses or mutates a resource must enforce authorization at the application layer: deny by default, object-level authorization to prevent IDOR, function-level authorization for privileged operations checked server-side, CORS restricted to explicitly allowed origins, and server-side token validation on every request.
+
+    **Verification**:
+    - Every controller or handler has an authorization middleware or guard applied
+    - No endpoint returns data for a resource ID without verifying the caller's ownership or permission
+    - Admin and privileged routes have explicit role checks enforced server-side
+    - CORS configuration does not use wildcard origins on authenticated endpoints
+    - Token validation occurs server-side on every request (not just at login)
+  </Accordion>
+
+  <Accordion title="SECURITY-09: Security hardening and misconfiguration prevention">
+    All deployed components must follow a hardening baseline: no default credentials, minimal installation (remove unused features and sample applications), generic production error responses (no stack traces or internal details), web servers must disable directory listing, cloud object storage must block public access unless documented, and runtime environments must use current supported versions.
+
+    **Verification**:
+    - No default credentials exist in configuration files, environment variables, or IaC templates
+    - Error responses in production return generic messages with no stack traces or internal details
+    - Cloud object storage has public access blocked unless a documented exception exists
+    - No sample or demo applications are deployed
+    - Framework and runtime versions are current and supported
+  </Accordion>
+
+  <Accordion title="SECURITY-10: Software supply chain security">
+    Every project must manage its software supply chain: pin all dependencies using exact versions or lock files, configure a vulnerability scanner, remove unused packages, pull dependencies only from official or verified registries, generate an SBOM for production deployments, and pin tool versions and base images in CI/CD (never use `latest` tags in production).
+
+    **Verification**:
+    - A lock file exists and is committed to version control
+    - A dependency vulnerability scanning step is included in CI/CD or documented in build instructions
+    - No unused or abandoned dependencies are included
+    - Dockerfiles and CI configs do not use `latest` or unpinned image tags for production
+    - Dependencies are sourced from official or verified registries
+  </Accordion>
+
+  <Accordion title="SECURITY-11: Secure design principles">
+    Application design must incorporate security from the start: isolate security-critical logic (authentication, authorization, payment processing) in dedicated modules, layer controls for defense in depth, implement rate limiting on public-facing endpoints, and address misuse cases in design — not just happy-path scenarios.
+
+    **Verification**:
+    - Security-critical logic is encapsulated in dedicated modules or services
+    - Rate limiting is configured on public-facing APIs
+    - Design documentation addresses at least one misuse or abuse scenario
+  </Accordion>
+
+  <Accordion title="SECURITY-12: Authentication and credential management">
+    Every application with user authentication must implement: a password policy with a minimum of 8 characters checked against breached password lists, adaptive password hashing algorithms, MFA support for admin accounts, server-side session expiration and invalidation on logout with secure cookie attributes, brute-force protection on login endpoints, and no hardcoded credentials anywhere.
+
+    **Verification**:
+    - Password hashing uses adaptive algorithms (not weak or non-adaptive hashing)
+    - Session cookies set `Secure`, `HttpOnly`, and `SameSite` attributes
+    - Login endpoints have brute-force protection (lockout, delay, or CAPTCHA)
+    - No hardcoded credentials in source code or configuration files
+    - MFA is supported for admin accounts
+    - Sessions are invalidated on logout and have a defined expiration
+  </Accordion>
+
+  <Accordion title="SECURITY-13: Software and data integrity verification">
+    Systems must verify the integrity of software and data: no unsafe deserialization of untrusted input, verify downloaded artifacts via checksums or signatures, restrict CI/CD pipeline modification to authorized personnel, use Subresource Integrity (SRI) hashes for external CDN resources, and audit critical data modifications with actor, timestamp, and before/after values.
+
+    **Verification**:
+    - No unsafe deserialization of untrusted input
+    - External scripts include SRI integrity attributes when loaded from CDNs
+    - CI/CD pipeline definitions are access-controlled and changes are auditable
+    - Critical data changes are logged with actor, timestamp, and before/after values
+  </Accordion>
+
+  <Accordion title="SECURITY-14: Alerting and monitoring">
+    In addition to logging (SECURITY-02, SECURITY-03), systems must configure alerts for high-value security events (repeated authentication failures, privilege escalation attempts, authorization failures), store logs in append-only or tamper-evident storage, enforce minimum log retention appropriate to compliance requirements (default: 90 days), and define a monitoring dashboard or alarm configuration.
+
+    **Verification**:
+    - Alerting is configured for authentication failures and authorization violations
+    - Application log groups have retention policies set (minimum 90 days)
+    - Application roles do not have permission to delete their own log groups or streams
+    - Security-relevant events generate alerts
+  </Accordion>
+
+  <Accordion title="SECURITY-15: Exception handling and fail-safe defaults">
+    Every application must handle exceptional conditions safely: explicit error handling on all external calls (database, API, file I/O), fail closed on error (deny access rather than fail open), release resources in error paths using try/finally or equivalent, show only generic error messages to users, and configure a global error handler at the application entry point.
+
+    **Verification**:
+    - All external calls (database, HTTP, file I/O) have explicit error handling
+    - A global error handler is configured at the application entry point
+    - Error paths do not bypass authorization or validation checks (fail closed)
+    - Resources are cleaned up in error paths (connections closed, transactions rolled back)
+    - No unhandled promise rejections or uncaught exception warnings in application code
+  </Accordion>
+</AccordionGroup>
+
+## When rules are marked N/A
+
+If a rule is not applicable to the current project or stage, the AI marks it N/A in the compliance summary with a brief rationale. This is not a blocking finding. For example:
+
+- **SECURITY-01** is N/A when the project has no data stores.
+- **SECURITY-04** is N/A for API-only backends with no HTML-serving endpoints.
+- **SECURITY-12** is N/A for services with no user authentication.
+
+<Note>
+  See [Creating custom extensions](/extensions/custom-extensions) if you want to build organization-specific security rules that go beyond this baseline.
+</Note>

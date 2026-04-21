@@ -1,0 +1,293 @@
+---
+title: "AI-DLC best practices and proven interaction patterns"
+description: "Proven patterns for working effectively with AI-DLC: question flow, context management, depth control, and keeping design docs in sync."
+---
+
+These patterns come from real workshop experience with AI-DLC. Start with the fundamentals in each section. The advanced tips are for teams that have gotten comfortable with the basics and want to go further.
+
+## Asking questions without triggering file updates
+
+One of the most important habits to build early: **not every question should trigger a document update**.
+
+When you ask the AI something without guarding your question, it may interpret it as a change request and immediately update design documents. Prefix exploratory questions with a clear no-change instruction to prevent this.
+
+```text
+Do not update any documents. Help me understand why this caching decision was made.
+```
+
+```text
+Do not update any documents. For the payment-service, is it reasonable to
+use Redis here instead of DynamoDB?
+```
+
+```text
+Do not change anything. Assess the impact of moving from Lambda to ECS Fargate.
+I want to understand the consequences before we decide.
+```
+
+These patterns let you think out loud, evaluate options, and challenge decisions without committing to anything. Once you're satisfied with the answer, follow up with a deliberate update instruction if you want to act.
+
+<Tip>
+Start every exploratory message with "Do not update any documents." You can always drop that constraint once you're ready to act.
+</Tip>
+
+---
+
+## The question → doc → approval flow
+
+AI-DLC never asks clarifying questions inline in the chat. It writes questions into a markdown file and waits for you to fill in your answers there. This creates a durable record of every decision and makes it easy for the whole team to contribute.
+
+**Step 1 — AI-DLC creates a question file**
+
+The AI creates a file such as `aidlc-docs/inception/requirements/requirement-verification-questions.md` and stops. It will not proceed until you answer.
+
+**Step 2 — You fill in the `[Answer]:` tags**
+
+Open the file and fill in each answer. Questions use multiple-choice format with options A through D, plus X for custom responses:
+
+```markdown
+## Question: Deployment model
+Where will this service be deployed?
+
+A) AWS Lambda (serverless)
+B) AWS ECS Fargate (containerized)
+C) Existing on-premises infrastructure
+X) Other (please describe after [Answer]: tag below)
+
+[Answer]: B
+```
+
+**Answering techniques that work well:**
+
+- **Add a label alongside the letter.** `C — financial summary and debt service coverage` is clearer than just `C`.
+- **Include a brief justification.** `A — design-first; generate the OpenAPI spec before writing code` confirms intent and gives the AI context it carries forward.
+- **Combine options when you mean both.** `B and C — rate limiting at both API Gateway level and application level (not D)` is unambiguous.
+- **Add a caveat when an option is almost right.** `B — migration is a separate project; however, include a one-time migration into the new data structures`.
+- **Use X when none of the options fit.** Forcing a wrong answer creates downstream confusion.
+- **State deliberate "no" decisions clearly.** `D — no caching required at this time` signals intent. An empty answer invites the AI to make a speculative choice.
+
+**Step 3 — Tell the AI your answers are ready**
+
+Return to the chat and say:
+
+```text
+We have answered your clarification questions. Please re-read the file and proceed.
+```
+
+Explicitly asking the AI to _re-read_ the file ensures it loads your answers from disk rather than relying on an in-memory version that may not reflect your latest edits.
+
+**Step 4 — AI-DLC validates and proceeds**
+
+The AI reads your answers, flags any remaining ambiguities, and either asks follow-up questions or proceeds to generate the next artifact.
+
+**Approval gates**
+
+At the end of each stage, AI-DLC presents a completion message with two choices:
+
+- **Request Changes** — ask for modifications before moving on
+- **Approve and Continue** — accept the output and advance
+
+Read the generated artifact before approving. Discuss with your team if the decision affects architecture, data models, or acceptance criteria. Only approve when you're satisfied.
+
+<Tip>
+If you have documentation that answers some of the AI's questions, you can instruct it to resolve those itself: "Analyze the rationale for each question. If a question has already been answered through the provided documentation, answer it yourself. Only ask me if it is still unclear." This reduces unnecessary back-and-forth at gate points.
+</Tip>
+
+---
+
+## Context management
+
+Context is the AI's working memory for the session. AI-DLC depends on having the full chain of artifacts and instructions in context to generate consistent downstream outputs. Managing it well is one of the highest-leverage habits you can develop.
+
+**The core rule: clear context at every natural decision point.**
+
+AI-DLC is built around gates — moments where the AI stops and asks you something. These pauses are not just approval checkpoints. They are the right moments to start a fresh context before continuing.
+
+Clearing context at a gate is low-risk because the AI's current work is already saved to files. The next context starts clean, loads the relevant artifacts from disk, and proceeds without carrying accumulated noise from all the earlier steps.
+
+If you let context accumulate across multiple gates, the AI starts working from a compressed or partially lost version of earlier instructions. Output quality degrades in ways that are subtle and hard to diagnose.
+
+**In practice:**
+
+- When the AI asks you to answer a question file — answer the questions, then start a fresh context and tell the AI to re-read the file and continue.
+- When the AI presents a document for approval — review it, then start a fresh context to either request changes or approve and proceed.
+- If your tool offers a "compact context" prompt mid-workflow, decline it — compaction is not the same as a clean reset and loses more than it saves.
+
+**How to resume after a context reset:**
+
+<Tabs>
+  <Tab title="State file method (recommended)">
+    ```text
+    Go to aidlc-docs/aidlc-state.md, find the first unchecked item,
+    then go to the corresponding plan file and resume from that point.
+    ```
+
+    AI-DLC reads the state file, finds the first unchecked stage, loads the relevant plan file, and resumes without re-running completed work.
+  </Tab>
+  <Tab title="Manual handoff">
+    ```text
+    I am resuming a previously stopped conversation. Here is the context:
+    [paste summary of last output or recent change]
+    Please continue with [next action or section X].
+    ```
+
+    Use this when you don't have a state file, or when you want to resume from a specific point that differs from the state file.
+  </Tab>
+</Tabs>
+
+<Tip>
+Commit and push all current changes to the repository whenever you reset context. It takes seconds and gives you a clean recovery point:
+
+```text
+Please commit and push all current changes to the repository.
+```
+</Tip>
+
+---
+
+## Batching prompts
+
+A simple rule: **when two changes are tightly coupled to the same subject, include both in one prompt. When two changes are unrelated, do them one at a time.**
+
+Over-batching (combining unrelated changes) causes the AI to lose focus and miss details. Under-batching (separate prompts for closely related things) adds unnecessary round-trips.
+
+When in doubt, err on the side of separating.
+
+---
+
+## Loading external reference files
+
+You can point AI-DLC at any existing document — a schema, an architecture diagram, a data dictionary, an API spec — and it will incorporate that content into the current stage.
+
+```text
+Please read [file path or description]. Use it as the basis for [what you want].
+```
+
+```text
+We have an existing audit table structure. Please add it to the inception documents
+and reference it for this service. When we proceed, expect new requirements and
+stories related to this service.
+```
+
+<Tip>
+**Advanced — load at any stage, not just at the start.** If a new constraint surfaces during Construction — an updated security policy, a revised data model — load it and ask AI-DLC to assess the impact before proceeding.
+
+**Advanced — enterprise standards as extensions.** If your organization has security, compliance, or API guidelines that should apply to every project, add them as a markdown steering file in `aidlc-rules/extensions/`. AI-DLC will automatically load them into every phase without requiring manual injection.
+</Tip>
+
+---
+
+## Depth levels
+
+AI-DLC adapts how deeply it executes each stage based on the complexity of your request. You can influence this directly:
+
+```text
+Keep this at minimal depth — we just need the basic structure documented.
+```
+
+```text
+This is a production-critical component. Please run at comprehensive depth.
+```
+
+The three levels:
+
+| Level | When it applies | What it produces |
+|---|---|---|
+| **Minimal** | Simple, clear request | Concise artifacts with essential detail |
+| **Standard** | Normal complexity | Full artifacts with functional and non-functional requirements |
+| **Comprehensive** | Complex, high-risk, multi-stakeholder | Detailed artifacts with traceability, extensive Q&A, multiple review rounds |
+
+When a stage executes, it always creates all its defined artifacts — depth controls the amount of detail within those artifacts, not which artifacts are created.
+
+---
+
+## Never vibe code
+
+Vibe coding means directly editing generated code files to make quick fixes or explore ideas — bypassing the design documents entirely. It feels fast in the moment and creates problems shortly after.
+
+The issue isn't the edit itself. It's that the design documents — the source of truth AI-DLC uses for every subsequent operation — no longer reflect what the code actually does. The next time AI-DLC runs Code Generation for a related unit, or you resume a session, or a colleague picks up the work, the disconnect causes confusion and rework.
+
+> "You never fix code directly. If you discover an issue, go back to AI-DLC and say: I have discovered issue X. Review the design and make a plan to fix it. If this affects the design, update it, then update the code."
+
+**The rule: update the design first, then generate the code.**
+
+**The right way to make any change:**
+
+<Steps>
+  <Step title="Describe the issue without touching anything">
+    ```text
+    Do not update any documents yet. I have discovered issue X.
+    Review the design and help me understand where this needs to be addressed.
+    ```
+  </Step>
+  <Step title="Fix the design document">
+    ```text
+    Please update [specific design document] to reflect [the fix].
+    Then check whether any upstream documents — requirements, user stories —
+    also need to be updated.
+    ```
+  </Step>
+  <Step title="Regenerate the affected code">
+    ```text
+    The design for [unit name] has been updated. Please re-run code generation
+    for the affected files only.
+    ```
+  </Step>
+</Steps>
+
+**Common objections and responses:**
+
+<AccordionGroup>
+  <Accordion title="It's just a one-line fix.">
+    One-line fixes that bypass the design still create drift. Note the fix in the relevant design document and let AI-DLC apply it:
+
+    ```text
+    In functional-design.md for unit X, update [method or rule] to [the fix].
+    Then regenerate [the affected file].
+    ```
+  </Accordion>
+  <Accordion title="We're just exploring — nothing is final yet.">
+    Exploration is exactly what "Do not update any documents" is for. Explore freely in the chat. Commit only when you're ready.
+  </Accordion>
+  <Accordion title="I need to unblock the team right now.">
+    Sometimes you have to move fast. If you make a direct edit, log it honestly so the audit trail stays accurate:
+
+    ```text
+    We made a temporary direct edit to [file] to unblock the team.
+    The fix was [description]. Please update [design document] to reflect this
+    and verify no other documents are inconsistent.
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Back-propagating changes
+
+Changes made during code generation — small design decisions, adjustments discovered while writing code — need to flow back up to the design documents. Do this as a deliberate sweep after code polish is complete, not ad hoc:
+
+```text
+When you have finished polishing the code, review each unit's final design files
+and propagate any changes back up the chain to requirements and user stories.
+Make a plan for how to do this step by step before executing.
+```
+
+Asking for a plan before execution ensures the sweep is systematic across all units rather than selective.
+
+**Standing rules that prevent drift:**
+
+Set these at the start of a Construction phase and they apply for the entire phase:
+
+```text
+Every time you update a document, check whether the change impacts the
+requirements document and user stories, and prompt me if it does.
+```
+
+```text
+When you make a design decision during code generation, always make sure
+the documentation reflects this change before proceeding.
+```
+
+<Warning>
+Human-facing reports — architecture diagrams, stakeholder presentations, component summaries — should never be saved to `aidlc-docs/`. Those files get loaded as artifacts in subsequent stages, inflating the token count and potentially confusing the AI about what is authoritative design input. Use a separate `reports/` folder instead, generated in a fresh context.
+</Warning>

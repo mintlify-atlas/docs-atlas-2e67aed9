@@ -1,0 +1,116 @@
+{
+  "projectType": "general",
+  "projectName": "AI-DLC Workflows",
+  "projectDescription": "AI-Driven Development Life Cycle (AI-DLC) is an adaptive workflow methodology for AI coding agents that guides software development through structured inception, construction, and operations phases.",
+  "theme": "palm",
+  "primaryColor": "#32a2de",
+  "lightColor": "#fc655a",
+  "darkColor": "#8c949c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "how-it-works"
+            ]
+          },
+          {
+            "group": "Platform Setup",
+            "pages": [
+              "setup/kiro",
+              "setup/amazon-q",
+              "setup/cursor",
+              "setup/cline",
+              "setup/claude-code",
+              "setup/github-copilot",
+              "setup/other-agents"
+            ]
+          },
+          {
+            "group": "Using AI-DLC",
+            "pages": [
+              "guides/workflow-overview",
+              "guides/inception-phase",
+              "guides/construction-phase",
+              "guides/best-practices"
+            ]
+          },
+          {
+            "group": "Extensions",
+            "pages": [
+              "extensions/overview",
+              "extensions/security-baseline",
+              "extensions/property-based-testing",
+              "extensions/custom-extensions"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Reference",
+        "groups": [
+          {
+            "group": "Rule Details",
+            "pages": [
+              "reference/core-workflow",
+              "reference/inception-stages",
+              "reference/construction-stages",
+              "reference/generated-artifacts"
+            ]
+          },
+          {
+            "group": "Preparing Inputs",
+            "pages": [
+              "reference/vision-document",
+              "reference/technical-environment"
+            ]
+          },
+          {
+            "group": "Contributing",
+            "pages": [
+              "reference/contributing",
+              "reference/tenets"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Three-phase adaptive workflow (Inception, Construction, Operations) that skips stages that don't add value",
+    "Multi-platform support for Kiro, Amazon Q Developer, Cursor, Cline, Claude Code, and GitHub Copilot",
+    "Extensible rules system with opt-in extensions for security and testing",
+    "Question-driven clarification with structured multiple-choice files (no inline chat questions)",
+    "Human-in-the-loop approval gates at every phase boundary",
+    "Automatic audit trail logging every user input and AI response with ISO 8601 timestamps",
+    "Brownfield project support via automated Reverse Engineering stage",
+    "Parallel unit-of-work decomposition for complex multi-service systems"
+  ],
+  "publicApiSurface": [
+    "core-workflow.md — primary steering rule file loaded by AI coding agents",
+    "common/process-overview.md — workflow structure reference",
+    "common/question-format-guide.md — multiple-choice question format rules",
+    "common/content-validation.md — content and diagram validation rules",
+    "common/session-continuity.md — session resumption guidance",
+    "inception/workspace-detection.md — greenfield/brownfield detection stage",
+    "inception/reverse-engineering.md — existing codebase analysis stage",
+    "inception/requirements-analysis.md — requirements gathering stage",
+    "inception/user-stories.md — user story generation stage",
+    "inception/workflow-planning.md — execution plan creation stage",
+    "inception/application-design.md — component and service design stage",
+    "inception/units-generation.md — parallel unit decomposition stage",
+    "construction/functional-design.md — business logic design stage",
+    "construction/nfr-requirements.md — non-functional requirements stage",
+    "construction/nfr-design.md — NFR pattern design stage",
+    "construction/infrastructure-design.md — cloud infrastructure mapping stage",
+    "construction/code-generation.md — two-part code generation stage",
+    "construction/build-and-test.md — build and test instructions stage",
+    "extensions/security/baseline/security-baseline.md — security extension rules",
+    "extensions/testing/property-based/property-based-testing.md — testing extension rules"
+  ]
+}

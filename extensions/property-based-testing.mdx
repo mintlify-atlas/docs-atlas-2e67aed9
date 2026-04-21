@@ -1,0 +1,191 @@
+---
+title: "Property-based testing extension for AI-DLC workflows"
+description: "Ten rules that enforce property-based tests for round-trips, invariants, idempotency, and stateful components at applicable AI-DLC stages."
+---
+
+The property-based testing (PBT) extension ensures that code with identifiable properties is tested using property-based techniques alongside traditional example-based tests. Instead of testing specific inputs and expected outputs, property-based testing defines invariants that must hold for all valid inputs, then uses a framework to generate random inputs and search for counterexamples. When a failure is found, the framework shrinks the input to a minimal reproducing case — uncovering edge cases that hand-written tests routinely miss.
+
+This extension is most valuable for projects with complex business logic, data transformations, serialization formats, algorithms, or stateful components. For simple CRUD applications or UI-only projects, the opt-in prompt lets you skip it entirely.
+
+## Opt-in during Requirements Analysis
+
+When the extension is loaded, the AI presents the following question during Requirements Analysis:
+
+```text
+## Question: Property-Based Testing Extension
+Should property-based testing (PBT) rules be enforced for this project?
+
+A) Yes — enforce all PBT rules as blocking constraints
+   (recommended for projects with business logic, data transformations,
+   serialization, or stateful components)
+B) Partial — enforce PBT rules only for pure functions and serialization
+   round-trips (suitable for projects with limited algorithmic complexity)
+C) No — skip all PBT rules
+   (suitable for simple CRUD applications, UI-only projects, or thin
+   integration layers with no significant business logic)
+X) Other (please describe after [Answer]: tag below)
+
+[Answer]:
+```
+
+If you select **A**, all ten rules are enforced as blocking constraints. If you select **B** (Partial), only rules PBT-02, PBT-03, PBT-07, PBT-08, and PBT-09 are enforced — all others become advisory. The enforcement mode is logged in `aidlc-docs/aidlc-state.md` under `## Extension Configuration`. If you select **C**, the rules file is never loaded.
+
+## Blocking finding behavior
+
+A non-compliant PBT rule is a **blocking finding**:
+
+1. The finding is listed in the stage completion message under a "PBT Findings" section with the rule ID and description.
+2. The stage does not present the "Continue to Next Stage" option until the finding is resolved.
+3. The finding is logged in `aidlc-docs/audit.md` with the rule ID, description, and stage context.
+
+If a rule is not applicable (for example, PBT-06 when no stateful components exist), the AI marks it **N/A** — not a blocking finding.
+
+## Stage applicability
+
+PBT rules apply at specific stages, not all stages:
+
+| Stage | Rules enforced |
+|---|---|
+| Functional Design | PBT-01 (property identification) |
+| NFR Requirements | PBT-09 (framework selection) |
+| Code Generation — Planning | PBT-01 through PBT-10 |
+| Code Generation — Generation | PBT-02 through PBT-08, PBT-10 |
+| Build and Test | PBT-08 (CI integration and reproducibility) |
+
+## Rules
+
+<AccordionGroup>
+  <Accordion title="PBT-01: Property identification during design">
+    Every unit containing business logic, data transformations, or algorithmic operations must be analyzed for testable properties during the Functional Design stage. The analysis must identify which property categories apply and document them in functional design artifacts.
+
+    | Category | Description | Example |
+    |---|---|---|
+    | Round-trip | An operation paired with its inverse yields the original value | serialize → deserialize = identity |
+    | Invariant | A transformation preserves some measurable characteristic | sort preserves collection size and elements |
+    | Idempotence | Applying an operation twice yields the same result as once | `dedup(dedup(list)) = dedup(list)` |
+    | Commutativity | Different operation orderings produce the same result | `add(a, b) = add(b, a)` |
+    | Oracle | A reference implementation verifies results | optimized algorithm vs brute-force |
+    | Induction | A property proven for smaller inputs extends to larger ones | recursive structures, divide-and-conquer |
+    | Easy verification | The result is hard to compute but easy to check | maze solver output can be walked to verify |
+
+    **Verification**:
+    - Functional design artifacts include a "Testable Properties" section listing identified properties per component
+    - Each identified property references one of the categories above
+    - Components with no identifiable properties are explicitly marked as "No PBT properties identified" with a brief rationale
+    - The property list is referenced during code generation planning
+  </Accordion>
+
+  <Accordion title="PBT-02: Round-trip properties">
+    Any operation that has a logical inverse must have a property-based test verifying the round-trip. This applies to serialization/deserialization (JSON, XML, Protobuf, binary), encoding/decoding (Base64, URL encoding, compression), parsing/formatting (dates, numbers, templates), encryption/decryption, and database write/read at the data transformation layer.
+
+    The test must generate random valid inputs using a domain-appropriate generator and assert that `f_inverse(f(x)) = x` for all valid `x`.
+
+    **Verification**:
+    - Every serialization/deserialization pair has a round-trip property test
+    - Every encoding/decoding pair has a round-trip property test
+    - Every parsing/formatting pair has a round-trip property test (or documents why the transformation is lossy)
+    - Round-trip tests use generated inputs, not hardcoded examples
+    - Lossy transformations document the acceptable deviation and test within tolerance
+  </Accordion>
+
+  <Accordion title="PBT-03: Invariant properties">
+    Functions with documented invariants must have property-based tests verifying those invariants hold across generated inputs. Common invariants include size preservation, element preservation, ordering guarantees, range constraints, type preservation, and business rule invariants (for example, "account balance never goes negative after a valid transaction").
+
+    **Verification**:
+    - Each documented invariant has a corresponding property-based test
+    - Invariant tests generate a wide range of inputs including boundary values
+    - Business rule invariants identified in functional design are covered by PBT
+    - Invariant tests do not duplicate exact assertions from example-based tests — they test the general rule, not specific cases
+  </Accordion>
+
+  <Accordion title="PBT-04: Idempotency properties">
+    Any operation that claims or requires idempotency must have a property-based test proving `f(f(x)) = f(x)` for all valid generated inputs. This applies to idempotent API endpoints (PUT, DELETE), data normalization or sanitization functions, cache population, deduplication logic, configuration application, and message processing in at-least-once delivery systems.
+
+    **Verification**:
+    - Every operation documented as idempotent has a PBT asserting `f(f(x)) = f(x)`
+    - Idempotency tests use domain-appropriate generators (not just primitives)
+    - For stateful operations, the test verifies observable state equivalence after single vs repeated application
+  </Accordion>
+
+  <Accordion title="PBT-05: Oracle and model-based testing">
+    When a reference implementation, simplified model, or known-correct algorithm exists, property-based tests must compare the system under test against the oracle. This applies to optimized algorithms replacing a known brute-force version, refactored code replacing legacy implementations, parallel implementations compared against sequential versions, and custom implementations of well-known algorithms.
+
+    **Verification**:
+    - When a reference implementation exists (or can be trivially written), an oracle PBT is present
+    - Oracle tests generate diverse inputs covering normal, boundary, and adversarial cases
+    - Equivalence is defined precisely (exact equality, structural equality, or documented tolerance)
+    - If no oracle exists, this rule is marked N/A with rationale
+  </Accordion>
+
+  <Accordion title="PBT-06: Stateful property testing">
+    Components that manage mutable state must be evaluated for stateful property testing. Stateful PBT generates random sequences of commands against the system and verifies that invariants hold after each step. Applies to in-memory caches, state machines, queue and buffer implementations, session management, shopping carts, and any component where operation results depend on prior operations.
+
+    The test must define a simplified reference model, generate random valid command sequences, execute each command against both the real system and the model, and assert that observable state matches after each command.
+
+    **Verification**:
+    - Stateful components identified in functional design have stateful PBT or document why it is not applicable
+    - A simplified model is defined for comparison
+    - Command generators produce valid operation sequences with realistic parameter distributions
+    - Invariants are checked after each command in the sequence, not just at the end
+    - If no stateful components exist, this rule is marked N/A
+  </Accordion>
+
+  <Accordion title="PBT-07: Generator quality">
+    Property-based tests must use domain-specific generators that produce realistic, structured inputs — not just primitive types. Custom generators must be created for domain objects that respect business constraints (valid email format, positive amounts, valid date ranges). Numeric generators must be constrained to realistic ranges. Generators must include boundary values (empty collections, zero, maximum values, Unicode strings) and must be defined as reusable test utilities.
+
+    **Verification**:
+    - No PBT uses only raw primitive generators for domain-typed parameters
+    - Custom generators exist for domain objects used in PBT
+    - Generators respect documented business constraints
+    - Generator definitions are centralized and reusable where multiple tests share the same domain types
+  </Accordion>
+
+  <Accordion title="PBT-08: Shrinking and reproducibility">
+    All property-based tests must support shrinking and deterministic reproducibility. Shrinking must not be disabled or bypassed unless there is a documented technical reason. Every PBT run must be reproducible via a seed value — the seed must be logged on failure so the exact scenario can be replayed. CI configurations must either use a fixed seed or log the random seed on every run.
+
+    **Verification**:
+    - PBT framework's shrinking is enabled (not overridden or disabled)
+    - Test output on failure includes the seed value and the shrunk minimal failing input
+    - CI configuration logs the seed for every PBT run or uses a fixed seed
+    - No PBT is excluded from CI without documented justification
+    - Flaky PBT failures are tracked and investigated, not silently retried
+  </Accordion>
+
+  <Accordion title="PBT-09: Framework selection">
+    The project must select and configure an appropriate property-based testing framework for its primary language. The framework must support custom generators, automatic shrinking, seed-based reproducibility, and integration with the existing test runner.
+
+    Recommended frameworks by language:
+
+    | Language | Framework | Notes |
+    |---|---|---|
+    | Python | Hypothesis | Mature, excellent shrinking, Django integration |
+    | JavaScript / TypeScript | fast-check | Integrates with Jest, Vitest, Mocha |
+    | Java | jqwik | JUnit 5 integration, stateful testing support |
+    | Kotlin | Kotest Property Testing | Kotest framework integration |
+    | Scala | ScalaCheck | SBT integration, widely adopted |
+    | Rust | proptest | Macro-based, good shrinking |
+    | Go | rapid | Lightweight, idiomatic Go |
+    | C# / .NET | FsCheck | Works with xUnit, NUnit |
+    | Erlang / Elixir | PropEr / StreamData | OTP-aware, stateful testing |
+
+    **Verification**:
+    - A PBT framework is selected and documented in tech stack decisions
+    - The framework is included in project dependencies
+    - The framework supports custom generators, shrinking, and seed-based reproducibility
+    - If the project uses multiple languages, each language with PBT-applicable code has a framework selected
+  </Accordion>
+
+  <Accordion title="PBT-10: Complementary testing strategy">
+    Property-based tests must complement, not replace, example-based tests. Critical business scenarios identified in user stories or requirements must have explicit example-based tests even if a PBT covers the same property. PBT must not be the sole test for any business-critical path. When a PBT discovers a failing case, the shrunk minimal example should be added as a permanent example-based regression test.
+
+    **Verification**:
+    - Business-critical paths have both example-based and property-based tests
+    - PBT is not used as the only test coverage for any critical feature
+    - Test files or test classes clearly separate or label PBT vs example-based tests
+    - Regression tests from PBT-discovered failures are captured as permanent example-based tests
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  See the [property category quick reference](https://fsharpforfunandprofit.com/posts/property-based-testing-2/) for a concise taxonomy of property patterns and when to apply each one.
+</Note>

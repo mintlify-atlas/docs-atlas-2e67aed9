@@ -1,0 +1,102 @@
+---
+title: "Set up AI-DLC with GitHub Copilot Chat instructions"
+description: "Install AI-DLC into .github/copilot-instructions.md so GitHub Copilot Chat applies the workflow automatically to every request in your workspace."
+---
+
+AI-DLC integrates with GitHub Copilot through [custom instructions](https://code.visualstudio.com/docs/copilot/customization/custom-instructions). When you place a `copilot-instructions.md` file in the `.github/` directory of your project, Copilot Chat detects it automatically and applies those instructions to every chat request in the workspace — no manual referencing required.
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Install the instructions file
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .github
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md .github/copilot-instructions.md
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".github"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".github\copilot-instructions.md"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .github
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".github\copilot-instructions.md"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    Your project should now contain:
+
+    ```text
+    <project-root>/
+    ├── .github/
+    │   └── copilot-instructions.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+<Steps>
+  <Step title="Open VS Code with your project folder">
+    Make sure the folder containing `.github/copilot-instructions.md` is the workspace root.
+  </Step>
+  <Step title="Open the Copilot Chat panel">
+    Press `Cmd+Shift+I` (macOS) or `Ctrl+Shift+I` (Windows/Linux) to open Copilot Chat.
+  </Step>
+  <Step title="Check active instructions">
+    Select the **Configure Chat** gear icon, then choose **Chat Instructions**. Confirm that `copilot-instructions` is listed as an active instruction file.
+  </Step>
+  <Step title="Alternative: use the /instructions command">
+    Type `/instructions` in the chat input to view all currently active instruction files.
+  </Step>
+</Steps>
+
+## Start using AI-DLC
+
+Once the instructions file is in place, begin any Copilot Chat session by stating your intent starting with **"Using AI-DLC, ..."**. The workflow activates automatically and guides you through the development lifecycle.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

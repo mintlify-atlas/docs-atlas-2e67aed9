@@ -1,0 +1,72 @@
+---
+title: "AI-DLC tenets: the five core design principles"
+description: "The five tenets guiding every AI-DLC design decision: no duplication, methodology-first, reproducibility, tool agnosticism, and human-in-the-loop oversight."
+---
+
+AI-DLC is built on five tenets that guide every design decision, contribution decision, and trade-off in the methodology. When you are contributing to AI-DLC or deciding whether a change belongs in the project, these tenets are the standard against which you measure your choices.
+
+<AccordionGroup>
+  <Accordion title="No duplication — single source of truth">
+    **The source of truth lives in one place.**
+
+    If guidance applies to multiple stages, it belongs in `common/` and is referenced from there — not copied into each stage file. If a new tool or format requires specific configuration, that configuration is generated from the source rather than maintained as a separate copy.
+
+    **In practice:** Before adding content to a stage-specific file, check whether the same guidance already exists in a `common/` file. If it does, reference it. If it doesn't and the guidance will apply in multiple places, put it in `common/` first.
+
+    **Why it matters:** Duplicate content drifts. When a rule needs updating, a single source of truth means one edit fixes every place the rule is applied. Multiple copies mean inconsistent behavior as some copies get updated and others don't.
+  </Accordion>
+
+  <Accordion title="Methodology first — no installation required">
+    **AI-DLC is fundamentally a methodology, not a tool.**
+
+    Users shouldn't need to install anything to get started. The workflow is a set of markdown rule files that any AI agent can read and follow. Convenience tooling — scripts, CLIs, setup automation — is welcome, but it is always secondary to the methodology itself.
+
+    **In practice:** The core workflow must work by dropping markdown files into a project directory and pointing an agent at them. Any feature that requires a running service, a compiled binary, or a network connection to function is not a core methodology feature.
+
+    **Why it matters:** Tool dependencies create friction at adoption time and maintenance burden over time. A methodology that runs wherever markdown files can be read is inherently more durable and more accessible.
+  </Accordion>
+
+  <Accordion title="Reproducible — consistent outcomes across models">
+    **Rules should be clear enough that different models produce similar outcomes.**
+
+    Different AI models behave differently. The methodology cannot eliminate that variance, but it minimizes it through explicit, concrete guidance. Vague instructions produce vague results; precise rules produce predictable outcomes regardless of which model follows them.
+
+    **In practice:** Rules should specify exact formats, explicit conditions, and concrete examples rather than leaving decisions to model judgment. When a rule says "present a completion message," the rule file defines exactly what that message looks like — not an approximation.
+
+    **Why it matters:** Teams switching between models, or working with different versions of the same model, should experience the same workflow structure and the same artifact formats. Reproducibility is what makes AI-DLC a sharable methodology rather than a personal workflow.
+  </Accordion>
+
+  <Accordion title="Agnostic — works with any IDE, agent, or model">
+    **The methodology works with any IDE, agent, or model.**
+
+    AI-DLC does not tie itself to specific tools or vendors. The rule files install into Kiro, Amazon Q Developer, Cursor, Cline, Claude Code, GitHub Copilot, and any other agent that supports project-level rules or steering files. The workflow does not assume any particular model family or capability level beyond the ability to read and follow markdown instructions.
+
+    **In practice:** Core rules must not reference IDE-specific features, proprietary APIs, or model-specific behaviors. Tool-specific setup instructions (like the per-platform installation commands in the README) are documentation, not methodology.
+
+    **Why it matters:** Lock-in to a specific tool means the methodology's value disappears if that tool changes its behavior, pricing, or availability. Agnosticism preserves optionality for every team that adopts AI-DLC.
+  </Accordion>
+
+  <Accordion title="Human in the loop — critical decisions require explicit confirmation">
+    **The agent proposes. The human approves.**
+
+    At every significant gate in the workflow — after Reverse Engineering, after Requirements Analysis, after Workflow Planning, after each Construction stage — the agent stops and waits for explicit user confirmation before proceeding. The agent cannot skip gates, merge approval steps, or proceed on assumed consent.
+
+    **In practice:** Every stage that requires approval defines an exact completion message format in its rule file. The agent must use that format — not an approximation — and must wait for the user to respond before loading the next stage. The NO EMERGENT BEHAVIOR rule in the Construction phase is a direct expression of this tenet: the agent may not invent navigation options that the rule files did not define.
+
+    **Why it matters:** AI-generated software artifacts — requirements, designs, code — require human judgment to validate. The workflow is an assistant, not an autonomous developer. Keeping humans at every critical decision point is what makes AI-DLC safe to use on production systems.
+  </Accordion>
+</AccordionGroup>
+
+## Using tenets to make decisions
+
+When you encounter a trade-off or an ambiguous situation — whether you are contributing a rule change, evaluating a new feature idea, or deciding how to structure guidance — ask which tenet applies:
+
+| Situation | Relevant tenet |
+|-----------|----------------|
+| Same guidance appears in multiple rule files | No duplication |
+| Proposed feature requires a running service to work | Methodology first |
+| Rule text is vague and leaves decisions to model judgment | Reproducible |
+| Rule references a specific IDE feature or model capability | Agnostic |
+| Stage skips a user approval gate for efficiency | Human in the loop |
+
+When two tenets pull in different directions, the one most directly protecting the user's ability to understand and control the workflow takes precedence.

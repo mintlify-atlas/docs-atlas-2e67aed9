@@ -1,0 +1,244 @@
+---
+title: "Construction phase: per-unit design and code generation"
+description: "How the Construction phase works: per-unit design stages, two-part code generation with checkbox tracking, and final build and test."
+---
+
+The Construction phase answers the question: _how_ do you build it? It takes the plans produced in Inception and executes them — unit by unit — through a series of design stages before generating code. After all units are complete, Build and Test closes out the work with comprehensive build instructions and test strategies.
+
+Every unit follows the same loop: any applicable design stages run first, then Code Generation always runs last for that unit. The next unit does not begin until the current one is fully complete, including code review and approval.
+
+## The per-unit loop
+
+When Units Generation identified multiple units of work in Inception, each unit travels through its own design-and-generation loop independently. The order follows the dependency sequence established in `unit-of-work-dependency.md`.
+
+```
+For each unit:
+  ├── Functional Design     (CONDITIONAL)
+  ├── NFR Requirements      (CONDITIONAL)
+  ├── NFR Design            (CONDITIONAL)
+  ├── Infrastructure Design (CONDITIONAL)
+  └── Code Generation       (ALWAYS)
+
+After all units:
+  └── Build and Test        (ALWAYS)
+```
+
+<AccordionGroup>
+
+  <Accordion title="Functional Design (CONDITIONAL, per unit)">
+    Functional Design captures the business logic, domain models, and data schemas for a unit before any code is written. It ensures that implementation decisions are made at the design level, where they are easy to revise, rather than in code.
+
+    **When it executes:**
+    - New data models or schemas are required
+    - Complex business logic needs explicit design
+    - Business rules must be defined before implementation begins
+
+    **When it is skipped:**
+    - Simple logic changes with no new business logic
+    - No new data structures or models
+
+    **What it produces** (in `aidlc-docs/construction/{unit-name}/functional-design/`):
+
+    - Business logic specifications and decision rules
+    - Domain model definitions
+    - Data schema designs
+    - Entity relationships and data flow
+
+    For a simple unit, this document is concise. For a complex unit with multiple entities and business rules, it expands to cover every significant decision.
+
+    **Approval gate:** Choose **Request Changes** or **Continue to Next Stage**. The functional design document becomes the source of truth for code generation — verify that the business logic, data structures, and rules are correct before approving.
+  </Accordion>
+
+  <Accordion title="NFR Requirements (CONDITIONAL, per unit)">
+    NFR Requirements identifies the non-functional requirements for a unit and selects the technology stack choices needed to satisfy them. Performance targets, security controls, scalability requirements, and observability needs are all captured here before any design patterns are applied.
+
+    **When it executes:**
+    - Performance requirements exist (response time, throughput, latency)
+    - Security considerations are needed (authentication, authorization, encryption)
+    - Scalability concerns are present (concurrent users, data volume, growth projections)
+    - Tech stack selection is required
+
+    **When it is skipped:**
+    - No NFR requirements apply to this unit
+    - Tech stack is already fully determined from earlier stages or reverse engineering
+
+    **What it produces** (in `aidlc-docs/construction/{unit-name}/nfr-requirements/`):
+
+    - Non-functional requirements specifications
+    - Technology stack selections with rationale
+    - Performance targets and benchmarks
+    - Security requirements and threat model
+    - Scalability and capacity planning notes
+
+    **Approval gate:** Verify that the NFR targets reflect your actual production requirements and that the tech stack choices match your environment. Choices made here — particularly security controls and performance targets — are carried forward into NFR Design and Infrastructure Design.
+  </Accordion>
+
+  <Accordion title="NFR Design (CONDITIONAL, per unit)">
+    NFR Design takes the requirements identified in NFR Requirements and incorporates the corresponding patterns into the unit design. This is where caching strategies, retry policies, circuit breakers, encryption patterns, and logging architectures are applied to the logical components.
+
+    **When it executes:**
+    - NFR Requirements was executed for this unit
+    - NFR patterns need to be incorporated into the design
+
+    **When it is skipped:**
+    - NFR Requirements was skipped for this unit
+    - No NFR patterns to apply
+
+    **What it produces** (in `aidlc-docs/construction/{unit-name}/nfr-design/`):
+
+    - Updated component design incorporating NFR patterns
+    - Performance optimization decisions (caching, connection pooling, async patterns)
+    - Security pattern application (input validation, encryption, access control)
+    - Scalability design decisions (horizontal scaling, partitioning, load balancing)
+    - Observability integration (metrics, logging, distributed tracing)
+
+    **Approval gate:** Review that the NFR patterns are correctly applied and don't introduce unintended complexity. Request changes before approving if any patterns conflict with your architecture standards.
+  </Accordion>
+
+  <Accordion title="Infrastructure Design (CONDITIONAL, per unit)">
+    Infrastructure Design maps the logical unit design to actual cloud services and deployment resources. This is where abstract components like "cache" become AWS ElastiCache, "message queue" becomes Amazon SQS, and "database" becomes Amazon RDS with a specific engine and configuration.
+
+    **When it executes:**
+    - Infrastructure services need to be specified
+    - Deployment architecture must be defined
+    - Cloud resources require explicit configuration
+
+    **When it is skipped:**
+    - No infrastructure changes for this unit
+    - Infrastructure is already fully defined in existing configuration
+
+    **What it produces** (in `aidlc-docs/construction/{unit-name}/infrastructure-design/`):
+
+    - Cloud service mappings (logical component → actual AWS service)
+    - Networking configuration (VPC, subnets, security groups)
+    - Storage and database specifications
+    - Scaling and capacity configuration
+    - Infrastructure-as-code design (CDK stack or Terraform module structure)
+
+    **Approval gate:** Review that the infrastructure choices match your environment, cost targets, and operational capabilities. If your organization mandates specific services or configurations, verify compliance before approving.
+  </Accordion>
+
+  <Accordion title="Code Generation (ALWAYS, per unit)">
+    Code Generation always runs for every unit. It is divided into two distinct parts — both require your explicit approval before the other begins.
+
+    ### Part 1 — Planning
+
+    AI-DLC creates a numbered, checkbox-tracked plan of every file to be created or modified, saved to `aidlc-docs/construction/plans/{unit-name}-code-generation-plan.md`. The plan includes:
+
+    - Project structure setup (greenfield only)
+    - Business logic generation and unit tests
+    - API layer generation and unit tests
+    - Repository layer generation and unit tests
+    - Frontend component generation and tests (if applicable)
+    - Database migration scripts (if data models exist)
+    - API documentation and README updates
+    - Deployment artifact generation
+
+    Before approving the plan, verify:
+
+    - Every file is placed in the correct location (application code in the workspace root, never in `aidlc-docs/`)
+    - All steps cover what the design documents specified
+    - For brownfield projects, existing files are listed for _modification_, not for duplication alongside originals
+
+    ```markdown
+    ## Code Generation Plan — payment-service
+
+    ### Step 1: Project structure setup
+    - [ ] Create src/payment-service/ directory structure
+
+    ### Step 2: Business logic generation
+    - [ ] Create src/payment-service/domain/PaymentProcessor.java
+    - [ ] Create src/payment-service/domain/PaymentValidator.java
+
+    ### Step 3: Business logic unit tests
+    - [ ] Create tests/payment-service/domain/PaymentProcessorTest.java
+
+    ### Step 4: API layer generation
+    - [ ] Create src/payment-service/api/PaymentController.java
+    ...
+    ```
+
+    Approve the plan only when it's complete and correct. Changes after generation begins are more disruptive than changes to the plan.
+
+    ### Part 2 — Generation
+
+    AI-DLC executes each step in the plan sequentially. After completing each step, it immediately marks the corresponding checkbox `[x]`. This checkbox tracking lets you resume generation from the correct point if a session is interrupted.
+
+    For brownfield projects, if a file already exists, AI-DLC modifies it in-place. It never creates copies like `PaymentProcessor_modified.java` alongside the original.
+
+    When all steps are complete, AI-DLC presents the completion message with paths to all generated files.
+
+    **Approval gate:** Review the generated code before approving. If something is wrong, describe exactly what needs to change:
+
+    ```text
+    Request Changes: The PaymentValidator is not applying the fraud detection
+    rules specified in functional-design.md section 3.2. Please update the
+    validate() method to include those checks.
+    ```
+
+    <Warning>
+    If you see a file like `PaymentProcessor_modified.java` alongside the original `PaymentProcessor.java` in a brownfield project, flag it before approving. Ask the AI to merge the changes into the original and delete the duplicate.
+    </Warning>
+  </Accordion>
+
+</AccordionGroup>
+
+## Build and Test (ALWAYS)
+
+Build and Test runs once, after all units have completed Code Generation. It produces build and test instructions across all units — not a build execution, but complete, runnable instruction files your team can follow.
+
+**Artifacts produced** (in `aidlc-docs/construction/build-and-test/`):
+
+| File | Contents |
+|---|---|
+| `build-instructions.md` | Prerequisites, dependency installation, build commands, expected outputs, troubleshooting |
+| `unit-test-instructions.md` | Commands to run all unit tests, expected coverage targets, how to interpret results |
+| `integration-test-instructions.md` | Environment setup, test scenarios, service interaction verification, cleanup steps |
+| `performance-test-instructions.md` | Load and stress test configuration, performance targets, result analysis |
+| `build-and-test-summary.md` | Overall status across all test categories |
+
+Additional instruction files are generated as needed: `contract-test-instructions.md` for microservices, `security-test-instructions.md` for vulnerability and authentication testing, and `e2e-test-instructions.md` for complete user workflow coverage.
+
+<Note>
+Unit tests are generated per unit during Code Generation. Integration tests, performance tests, and other cross-unit test types are specified in Build and Test after all units are complete.
+</Note>
+
+**Approval gate:** Review the build and test summary before approving. If your team has specific test tooling requirements — a particular test management system, coverage thresholds, or security scanning tools — this is the right point to inject those requirements:
+
+```text
+At the functional test generation step, inject the following instruction:
+generate functional tests using the TestRail format described in this document:
+[attach specification]. Use this API endpoint to push test cases to TestRail:
+[endpoint details].
+```
+
+## Checkbox tracking
+
+AI-DLC uses a two-level checkbox system to track progress through Construction:
+
+- **Plan-level checkboxes** — track every step within Code Generation and User Stories plans. Each step is marked `[x]` immediately after it completes, in the same interaction where the work is done.
+- **Stage-level checkboxes** — track overall workflow progress in `aidlc-docs/aidlc-state.md`.
+
+This means you can safely reset context between stages. Start a fresh session and point the AI at `aidlc-state.md`:
+
+```text
+Go to aidlc-docs/aidlc-state.md, find the first unchecked item,
+then go to the corresponding plan file and resume from that point.
+```
+
+The AI reads the plan, finds the first unchecked step, and resumes without re-running completed work.
+
+## Generated file locations
+
+AI-DLC enforces a strict separation between application code and documentation:
+
+| Content type | Location |
+|---|---|
+| Application code | Workspace root (e.g., `src/`, `lib/`, existing project structure) |
+| Documentation and summaries | `aidlc-docs/` only |
+| Build and configuration files | Workspace root |
+
+For greenfield single-unit projects: `src/`, `tests/`, `config/` in the workspace root.  
+For greenfield multi-unit microservices: `{unit-name}/src/`, `{unit-name}/tests/`.  
+For greenfield multi-unit monoliths: `src/{unit-name}/`, `tests/{unit-name}/`.  
+For brownfield: the existing structure (e.g., `src/main/java/`, `lib/`, `pkg/`).

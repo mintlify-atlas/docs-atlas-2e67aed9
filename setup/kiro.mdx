@@ -1,0 +1,104 @@
+---
+title: "Set up AI-DLC with the Kiro IDE and Kiro CLI"
+description: "Install AI-DLC steering files into your Kiro workspace so the workflow guides every Vibe mode session in both the IDE and the CLI."
+---
+
+AI-DLC integrates with Kiro through [Kiro Steering Files](https://kiro.dev/docs/cli/steering/) — markdown files placed under `.kiro/steering/` that Kiro automatically loads into every session. After completing the steps below, the AI-DLC workflow will be active whenever you open the project in Kiro IDE or run `kiro-cli`.
+
+<Note>
+  Kiro stores rule details under `.kiro/aws-aidlc-rule-details/` (not `.aidlc-rule-details/`), which keeps everything inside the `.kiro/` directory.
+</Note>
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Install the steering files
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .kiro/steering
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rules .kiro/steering/
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details .kiro/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".kiro\steering"
+        Copy-Item -Recurse "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules" ".kiro\steering\"
+        Copy-Item -Recurse "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details" ".kiro\"
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .kiro\steering
+        xcopy %USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules .kiro\steering\aws-aidlc-rules\ /E /I
+        xcopy %USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details .kiro\aws-aidlc-rule-details\ /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    Your project should now contain:
+
+    ```text
+    <project-root>/
+    └── .kiro/
+        ├── steering/
+        │   └── aws-aidlc-rules/
+        └── aws-aidlc-rule-details/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+### In Kiro IDE
+
+Open the steering files panel and confirm you see an entry for `core-workflow` listed under **Workspace**. The screenshot below shows what a successful setup looks like.
+
+<Frame caption="AI-DLC rules loaded in Kiro IDE steering panel">
+  <img src="https://raw.githubusercontent.com/awslabs/aidlc-workflows/main/assets/images/kiro-ide-aidlc-rules-loaded.png" alt="Kiro IDE steering files panel showing core-workflow entry under Workspace" />
+</Frame>
+
+<Info>
+  Run AI-DLC in **Vibe mode**. If Kiro prompts you to switch to spec mode, select **No** to stay in Vibe mode so the AI-DLC workflow remains active.
+</Info>
+
+### In Kiro CLI
+
+Run `kiro-cli`, then enter `/context show` at the prompt. Confirm that `.kiro/steering/aws-aidlc-rules` entries appear in the output.
+
+<Frame caption="AI-DLC rules loaded in Kiro CLI context">
+  <img src="https://raw.githubusercontent.com/awslabs/aidlc-workflows/main/assets/images/kiro-cli-aidlc-rules-loaded.png" alt="Kiro CLI showing /context show output with aws-aidlc-rules entries" />
+</Frame>
+
+## Start using AI-DLC
+
+Once the steering files are in place, begin any session by stating your intent starting with **"Using AI-DLC, ..."** in the Kiro chat. The workflow activates automatically and guides you from there.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

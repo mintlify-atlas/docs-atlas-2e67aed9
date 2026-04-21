@@ -1,0 +1,159 @@
+---
+title: "Creating and deploying your own AI-DLC extensions"
+description: "Add organization-specific security standards, compliance requirements, or domain rules by creating your own extension files in the extensions/ directory."
+---
+
+AI-DLC's extension system is open — you can add your own rule sets alongside the built-in extensions without modifying the core workflow. Custom extensions follow the same two-file convention as built-in extensions: a rules file and an optional opt-in file. Once in place, your rules are enforced as hard constraints at every applicable stage.
+
+Common use cases include adding organization-wide security standards that go beyond the baseline extension, enforcing regulatory compliance requirements (HIPAA, PCI-DSS, SOC 2), applying domain-specific coding standards, or setting performance and reliability constraints.
+
+## Steps to create a custom extension
+
+<Steps>
+  <Step title="Create a directory under extensions/">
+    Create a subdirectory for your extension. You can extend an existing category or create a new one:
+
+    ```bash
+    # Extend an existing category
+    mkdir -p aws-aidlc-rule-details/extensions/security/compliance/
+
+    # Or create an entirely new category
+    mkdir -p aws-aidlc-rule-details/extensions/performance/baseline/
+    ```
+  </Step>
+
+  <Step title="Add a rules file">
+    Create a markdown file with your rules. Follow the structure used by `security-baseline.md`: an overview section, a blocking finding behavior section, and one `## Rule` heading per rule.
+
+    Rule IDs must be unique across all loaded extensions. Use a short prefix that identifies your extension (for example, `COMPLIANCE`, `PERF`, `RELIABILITY`) followed by a two-digit sequence number.
+
+    See [the rules file format](#rules-file-format) below for a complete example.
+  </Step>
+
+  <Step title="Add an opt-in file (optional)">
+    If you want users to be able to opt in or out during Requirements Analysis, add a matching opt-in file. The filename must follow the naming convention: strip `.opt-in.md`, append `.md` to get the rules file name (for example, `compliance.opt-in.md` → `compliance.md`).
+
+    If you omit the opt-in file, the extension is **always enforced** — the rules file loads immediately at workflow start with no opt-in prompt.
+
+    See [the opt-in file format](#opt-in-file-format) below for a complete example.
+  </Step>
+
+  <Step title="Verify your extension loads">
+    Start a new AI-DLC workflow and confirm:
+
+    - If you added an opt-in file, the opt-in question appears during Requirements Analysis.
+    - If you omitted the opt-in file, the extension loads immediately and rules appear in the compliance summary at each stage.
+    - Your rule IDs appear in `aidlc-docs/aidlc-state.md` under `## Extension Configuration` after the workflow starts.
+  </Step>
+</Steps>
+
+## Rules file format
+
+```markdown
+# Compliance Rules
+
+## Overview
+These compliance rules are MANDATORY cross-cutting constraints that apply across
+all AI-DLC phases. They are hard constraints that stages MUST enforce when
+generating design artifacts, generating code, and presenting completion messages.
+
+**Enforcement**: At each applicable stage, the model MUST verify compliance with
+these rules before presenting the stage completion message to the user.
+
+### Blocking Compliance Finding Behavior
+A **blocking compliance finding** means:
+1. The finding MUST be listed in the stage completion message under a
+   "Compliance Findings" section with the rule ID and description
+2. The stage MUST NOT present the "Continue to Next Stage" option until all
+   blocking findings are resolved
+3. The finding MUST be logged in `aidlc-docs/audit.md` with the rule ID,
+   description, and stage context
+
+### Default Enforcement
+All rules in this document are **blocking** by default.
+
+---
+
+## Rule COMPLIANCE-01: Data residency
+
+**Rule**: All data stores and compute resources that handle customer data MUST
+be deployed in approved regions. Deployments outside approved regions are not
+permitted without explicit architectural review sign-off.
+
+**Verification**:
+- Every data store resource specifies an approved region
+- No cross-region replication targets unapproved regions
+- IaC templates include a region constraint or guard
+
+---
+
+## Rule COMPLIANCE-02: Audit trail for data mutations
+
+**Rule**: Every create, update, or delete operation on customer data MUST
+produce an audit log entry containing the actor identity, timestamp, resource
+ID, and before/after values.
+
+**Verification**:
+- Data mutation handlers produce structured audit log entries
+- Audit log entries include actor, timestamp, resource ID, and delta
+- Audit logs are written to a separate, append-only log stream
+```
+
+<Note>
+  Rule IDs (for example, `COMPLIANCE-01`) are referenced in audit logs and compliance summaries. They must be unique across all loaded extensions — check existing extensions before choosing a prefix.
+</Note>
+
+## Opt-in file format
+
+```markdown
+# Compliance Rules — Opt-In
+
+**Extension**: Compliance Rules
+
+## Opt-In Prompt
+
+The following question is automatically included in the Requirements Analysis
+clarifying questions when this extension is loaded:
+
+​```markdown
+## Question: Compliance Extensions
+Should compliance rules be enforced for this project?
+
+A) Yes — enforce all COMPLIANCE rules as blocking constraints
+   (required for production systems handling customer data)
+B) No — skip all COMPLIANCE rules
+   (suitable for internal tools, PoCs, and non-customer-facing systems)
+X) Other (please describe after [Answer]: tag below)
+
+[Answer]: 
+​```
+```
+
+## Directory structure after adding a custom extension
+
+```text
+aws-aidlc-rule-details/
+└── extensions/
+    ├── security/
+    │   ├── baseline/
+    │   │   ├── security-baseline.md
+    │   │   └── security-baseline.opt-in.md
+    │   └── compliance/                      ← your new extension
+    │       ├── compliance.md
+    │       └── compliance.opt-in.md
+    └── testing/
+        └── property-based/
+            ├── property-based-testing.md
+            └── property-based-testing.opt-in.md
+```
+
+## Important constraints
+
+- **Rules are blocking by default.** If a rule's verification criteria are not met, it is a blocking finding — the stage cannot complete until the finding is resolved. There is no "warning only" mode unless you explicitly design partial enforcement into the extension (see the property-based testing extension for an example of how to do this).
+- **Rule IDs must be unique across all loaded extensions.** Duplicate IDs will cause ambiguity in audit logs and compliance summaries.
+- **Use `security-baseline.md` as the pattern to follow.** It demonstrates the expected structure for the overview section, blocking finding behavior, enforcement summary, and rule heading format.
+- **The opt-in file naming convention is strict.** The rules file name is derived from the opt-in file by stripping `.opt-in.md` and appending `.md`. A mismatch in names means the rules file will not be found after opt-in.
+
+<Tip>
+  Commit your custom extension files alongside your project code. Because the extension files live under `aws-aidlc-rule-details/extensions/`, they are version-controlled with your project and shared with your team automatically.
+</Tip>

@@ -1,0 +1,115 @@
+---
+title: "Set up AI-DLC with any other AI coding agents"
+description: "Use AI-DLC with any coding agent that supports project-level rules, or let your agent set itself up automatically using the AI-assisted setup prompt."
+---
+
+AI-DLC works with any coding agent that supports project-level rules or steering files — not just the agents with dedicated setup pages. The general approach is straightforward: place the core rules where your agent reads project rules, and place the rule details as a sibling so the rules can reference them.
+
+## General setup approach
+
+<Steps>
+  <Step title="Download the release">
+    Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it. The zip contains `aidlc-rules/` with two subdirectories:
+
+    - `aws-aidlc-rules/` — core workflow rules
+    - `aws-aidlc-rule-details/` — detailed rules referenced conditionally
+  </Step>
+
+  <Step title="Find your agent's rules directory">
+    Consult your agent's documentation to identify where it reads project-level rules or instructions. Common patterns include:
+
+    - A dedicated rules directory (e.g., `.agent/rules/`)
+    - A root-level markdown file (e.g., `AGENTS.md`, `INSTRUCTIONS.md`)
+    - A configuration file with an instructions field
+  </Step>
+
+  <Step title="Place aws-aidlc-rules/ in the rules directory">
+    Copy the `aws-aidlc-rules/` folder into the directory your agent reads. For example:
+
+    ```bash
+    cp -R ~/Downloads/aidlc-rules/aws-aidlc-rules /path/to/your/agent/rules/
+    ```
+
+    If your agent has no convention for rules directories, place `aws-aidlc-rules/` directly at the project root and point the agent to it.
+  </Step>
+
+  <Step title="Place aws-aidlc-rule-details/ as a sibling">
+    Copy `aws-aidlc-rule-details/` so that it sits at the same directory level as `aws-aidlc-rules/`. The core rules reference it by relative path.
+
+    ```bash
+    cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details /path/to/sibling/location/
+    ```
+  </Step>
+</Steps>
+
+<Info>
+  If your agent has no convention at all, place both `aws-aidlc-rules/` and `aws-aidlc-rule-details/` at the project root. Then explicitly tell the agent to use `aws-aidlc-rules/` as its rules source.
+</Info>
+
+## AI-assisted setup (experimental)
+
+Instead of copying files manually, you can paste the following prompt into your AI agent and let it handle the setup. This approach requires the agent to have shell access (validated with Kiro, Claude Code, Cursor, and Antigravity).
+
+<Note>
+  For agents without shell access, use the manual approach above.
+</Note>
+
+```text
+Set up AI-DLC in this project by doing the following:
+
+1. Download the latest AI-DLC release:
+   - Use the GitHub API to find the latest release asset URL:
+     curl -sL https://api.github.com/repos/awslabs/aidlc-workflows/releases/latest \
+       | grep -o '"browser_download_url": *"[^"]*"' \
+       | head -1 \
+       | cut -d'"' -f4
+   - Download the zip from that URL to /tmp/aidlc-rules.zip
+   - Extract it: unzip -o /tmp/aidlc-rules.zip -d /tmp/aidlc-release
+   - Copy the aidlc-rules/ folder from the extracted contents into .aidlc at the project root
+   - Clean up: rm -rf /tmp/aidlc-rules.zip /tmp/aidlc-release
+
+2. Create the appropriate rules/steering file for your IDE using the options below.
+   Pick the one that matches the agent you are running in:
+
+   - Kiro IDE or Kiro CLI     → create `.kiro/steering/ai-dlc.md`
+   - Amazon Q Developer       → create `.amazonq/rules/ai-dlc.md`
+   - Antigravity              → create `.agent/rules/ai-dlc.md`
+   - Cursor                   → create `.cursor/rules/ai-dlc.mdc` with frontmatter:
+                                  ---
+                                  description: "AI-DLC workflow"
+                                  alwaysApply: true
+                                  ---
+   - Cline                    → create `.clinerules/ai-dlc.md`
+   - Claude Code              → create `CLAUDE.md`
+   - GitHub Copilot           → create `.github/copilot-instructions.md`
+   - Any other agent          → create `AGENTS.md`
+
+3. The file content should be:
+   When the user invokes AI-DLC, read and follow
+   `.aidlc/aidlc-rules/aws-aidlc-rules/core-workflow.md` to start the workflow.
+
+4. Add `.aidlc` to `.gitignore` unless I explicitly ask you not to.
+
+5. Confirm what file you created and that `.aidlc` is gitignored.
+```
+
+The agent downloads the latest release, creates the correct configuration file for your IDE, and adds `.aidlc/` to `.gitignore` automatically.
+
+## Updating AI-DLC
+
+To update to a newer version of AI-DLC, re-run the setup prompt above. The agent downloads the latest release and overwrites the existing `.aidlc/` folder.
+
+## Start using AI-DLC
+
+Once the rules are in place, begin any session by stating your intent starting with **"Using AI-DLC, ..."** in your agent's chat. The workflow activates automatically.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

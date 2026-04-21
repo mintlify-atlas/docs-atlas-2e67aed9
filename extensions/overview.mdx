@@ -1,0 +1,72 @@
+---
+title: "Extensions: layer custom rules onto AI-DLC workflow"
+description: "Layer security, testing, and organization-specific rules on top of the core AI-DLC workflow using the built-in extension system and your own."
+---
+
+Extensions let you layer additional rules on top of the core AI-DLC workflow without modifying it. Each extension is a set of markdown rule files placed under the `extensions/` directory. When enabled, extension rules become hard constraints — the AI evaluates compliance at every applicable stage and blocks progress until any finding is resolved.
+
+## How extensions work
+
+Extensions follow a two-file convention. Each extension lives in its own subdirectory and consists of:
+
+- A **rules file** (e.g., `security-baseline.md`) containing the full rule set with rule IDs, descriptions, and verification criteria.
+- An optional **opt-in file** (e.g., `security-baseline.opt-in.md`) containing a structured multiple-choice question presented to you during Requirements Analysis.
+
+### Loading process
+
+At workflow start, the AI scans the `extensions/` directory and loads only `*.opt-in.md` files — not the full rule files. This keeps context usage low.
+
+During Requirements Analysis, the AI presents the opt-in prompt for each discovered extension. Your answer determines whether the full rule file is loaded:
+
+- **Opt in** — the AI loads the corresponding rules file (derived by stripping `.opt-in.md` and appending `.md`) and enforces all rules as blocking constraints.
+- **Opt out** — the rules file is never loaded. Context is preserved.
+
+Extensions without a matching `*.opt-in.md` file are **always enforced** — their rule files load immediately at workflow start with no opt-in prompt.
+
+### Enforcement behavior
+
+Once an extension is enabled, its rules are hard constraints, not advisory guidance. At each stage, the AI evaluates which extension rules are applicable based on the stage's purpose and the artifacts being produced, then:
+
+- Includes a compliance summary (compliant / non-compliant / N/A per rule) in the stage completion message.
+- If any applicable rule is non-compliant, this is a **blocking finding** — the stage cannot present the "Continue to Next Stage" option until the finding is resolved.
+- Rules that don't apply to the current stage are marked N/A (not a blocking finding).
+
+Extension configuration is tracked in `aidlc-docs/aidlc-state.md` under the `## Extension Configuration` section. Before enforcing any extension at any stage, the AI checks this section to confirm the extension is enabled.
+
+## Directory structure
+
+The `extensions/` directory ships with two built-in extensions:
+
+```text
+aws-aidlc-rule-details/
+└── extensions/
+    ├── security/
+    │   └── baseline/
+    │       ├── security-baseline.md         # Baseline security rules
+    │       └── security-baseline.opt-in.md  # Opt-in prompt
+    └── testing/
+        └── property-based/
+            ├── property-based-testing.md         # Property-based testing rules
+            └── property-based-testing.opt-in.md  # Opt-in prompt
+```
+
+You can add your own extensions by creating new subdirectories alongside the built-in ones.
+
+## Built-in extensions
+
+<CardGroup cols={2}>
+  <Card title="Security baseline" icon="shield-halved" href="/extensions/security-baseline">
+    Fifteen blocking rules covering encryption, access control, input validation, logging, authentication, and more
+  </Card>
+  <Card title="Property-based testing" icon="flask" href="/extensions/property-based-testing">
+    Ten rules that require property-based tests for round-trips, invariants, idempotency, and stateful components
+  </Card>
+</CardGroup>
+
+## Custom extensions
+
+<CardGroup cols={1}>
+  <Card title="Creating custom extensions" icon="puzzle-piece" href="/extensions/custom-extensions">
+    Define your own rule sets — organization security standards, compliance requirements, or domain-specific constraints
+  </Card>
+</CardGroup>

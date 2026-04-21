@@ -1,0 +1,105 @@
+---
+title: "Overview: AI-Driven Development Life Cycle (AI-DLC)"
+description: "AI-DLC brings structure to AI-assisted development: adaptive phases, question-driven clarification, and explicit human approval before every stage runs."
+---
+
+AI-DLC (AI-Driven Development Life Cycle) is an open-source methodology that brings structure and quality to AI-assisted software development. Instead of unstructured "vibe coding" — where you prompt an AI agent and hope for the best — AI-DLC guides your agent through a repeatable, adaptive workflow that analyzes your request, plans intelligently, generates code, and produces tests, while requiring your explicit approval before every major transition.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get AI-DLC running in your project in under five minutes
+  </Card>
+  <Card title="How it works" icon="diagram-project" href="/how-it-works">
+    Understand the three-phase adaptive workflow and how stages are selected
+  </Card>
+  <Card title="Platform setup" icon="sliders" href="/setup/kiro">
+    Step-by-step setup for Kiro, Cursor, Claude Code, Copilot, and more
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Add security, testing, and custom rules on top of the core workflow
+  </Card>
+</CardGroup>
+
+## The problem AI-DLC solves
+
+AI coding agents are powerful but unstructured by default. Without guidance, they produce inconsistent results — skipping requirements analysis on complex features, generating code without documented design decisions, or over-engineering trivial changes. The outcome is hard to audit, hard to hand off, and hard to reproduce.
+
+AI-DLC solves this by giving your agent a ruleset to follow. The rules live as markdown files in your project. Whenever you start a request with **"Using AI-DLC, ..."**, the agent reads those rules and follows a structured workflow tailored to the complexity of your request.
+
+<Note>
+  AI-DLC is a methodology, not a tool — there is nothing to install or configure beyond copying a set of markdown files into your project. Any AI coding agent that supports project-level rules can use it.
+</Note>
+
+## The three phases
+
+AI-DLC organizes every software development request into three phases. Each phase executes only the stages that are relevant to your specific request.
+
+<CardGroup cols={3}>
+  <Card title="Inception" icon="lightbulb" href="/guides/inception-phase">
+    Determines **WHAT** to build and **WHY**. Covers requirements analysis, user stories, application design, and workflow planning.
+  </Card>
+  <Card title="Construction" icon="hammer" href="/guides/construction-phase">
+    Determines **HOW** to build it. Covers functional design, NFR requirements, code generation, and build and test.
+  </Card>
+  <Card title="Operations" icon="chart-line" href="/how-it-works">
+    Placeholder for future deployment and monitoring workflows. Build and test activities currently happen in Construction.
+  </Card>
+</CardGroup>
+
+<Info>
+  Simple requests may skip most Inception stages and go straight to code generation. Complex, multi-component projects get the full treatment — requirements, user stories, application design, and units generation — before a single line of code is written.
+</Info>
+
+## Key benefits
+
+| Benefit | Description |
+|---|---|
+| **Adaptive intelligence** | Only executes stages that add value to your specific request |
+| **Context-aware** | Analyzes your existing codebase and determines greenfield vs. brownfield approach |
+| **Risk-based** | Complex changes get comprehensive treatment; simple changes stay efficient |
+| **Question-driven** | Structured multiple-choice questions written to files, not asked inline in chat |
+| **Always in control** | You review execution plans and explicitly approve each phase before it runs |
+| **Extensible** | Layer custom security, compliance, and organization-specific rules on top of the core workflow |
+
+## Tenets
+
+These principles guide every decision in AI-DLC's design.
+
+**No duplication** — The source of truth lives in one place. If support for a new tool requires a specific file format, it is generated from the source rather than maintained as a separate copy.
+
+**Methodology first** — AI-DLC is fundamentally a methodology, not a tool. You should not need to install anything to get started. Convenience tooling may be added over time, but the methodology works without it.
+
+**Reproducible** — Rules are explicit enough that different models produce similar outcomes. The methodology minimizes variance through clear, unambiguous guidance rather than relying on model behavior.
+
+**Agnostic** — The methodology works with any IDE, agent, or model. AI-DLC does not tie itself to specific tools or vendors.
+
+**Human in the loop** — Critical decisions require explicit user confirmation. The agent proposes; you approve.
+
+<Warning>
+  Generative AI can make mistakes. Review all output and costs generated by your chosen AI model and agentic coding assistant. See the [AWS Responsible AI Policy](https://aws.amazon.com/ai/responsible-ai/policy/) for guidance.
+</Warning>
+
+## Supported platforms
+
+AI-DLC adapts to each platform's native rules mechanism, so there is no proprietary lock-in.
+
+<CardGroup cols={2}>
+  <Card title="Kiro" icon="k" href="/setup/kiro">
+    Uses Kiro Steering Files — works in both IDE and CLI modes
+  </Card>
+  <Card title="Amazon Q Developer" icon="aws" href="/setup/amazon-q">
+    Uses Amazon Q Rules in your project workspace
+  </Card>
+  <Card title="Cursor" icon="arrow-pointer" href="/setup/cursor">
+    Uses Cursor Rules with always-apply frontmatter
+  </Card>
+  <Card title="Cline" icon="terminal" href="/setup/cline">
+    Uses `.clinerules` directory for project rules
+  </Card>
+  <Card title="Claude Code" icon="c" href="/setup/claude-code">
+    Uses `CLAUDE.md` project memory file
+  </Card>
+  <Card title="GitHub Copilot" icon="github" href="/setup/github-copilot">
+    Uses `.github/copilot-instructions.md` custom instructions
+  </Card>
+</CardGroup>

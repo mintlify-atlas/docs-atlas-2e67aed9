@@ -1,0 +1,92 @@
+---
+title: "Set up AI-DLC with Amazon Q Developer IDE plugin"
+description: "Install AI-DLC rules into your Amazon Q Developer workspace so the workflow is active in every Q Chat session within your project."
+---
+
+AI-DLC integrates with Amazon Q Developer through [Amazon Q Rules](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/context-project-rules.html) — markdown files placed under `.amazonq/rules/` that Q Developer automatically applies to every chat request. After completing the steps below, the AI-DLC workflow will guide your development sessions whenever you work in this project.
+
+<Note>
+  Amazon Q stores rule details under `.amazonq/aws-aidlc-rule-details/` (not `.aidlc-rule-details/`), which keeps all AI-DLC files inside the `.amazonq/` directory.
+</Note>
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Install the rules
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .amazonq/rules
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rules .amazonq/rules/
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details .amazonq/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".amazonq\rules"
+        Copy-Item -Recurse "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules" ".amazonq\rules\"
+        Copy-Item -Recurse "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details" ".amazonq\"
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .amazonq\rules
+        xcopy %USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules .amazonq\rules\aws-aidlc-rules\ /E /I
+        xcopy %USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details .amazonq\aws-aidlc-rule-details\ /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    Your project should now contain:
+
+    ```text
+    <project-root>/
+    └── .amazonq/
+        ├── rules/
+        │   └── aws-aidlc-rules/
+        └── aws-aidlc-rule-details/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+1. Open the **Amazon Q Chat** window in your IDE.
+2. Click the **Rules** button in the lower-right corner of the chat window.
+3. Confirm you see entries for `.amazonq/rules/aws-aidlc-rules` in the rules list.
+
+<Frame caption="AI-DLC rules loaded in Amazon Q Developer IDE plugin">
+  <img src="https://raw.githubusercontent.com/awslabs/aidlc-workflows/main/assets/images/q-ide-aidlc-rules-loaded.png" alt="Amazon Q Developer chat window showing AI-DLC rules listed in the Rules panel" />
+</Frame>
+
+## Start using AI-DLC
+
+Once the rules are in place, begin any Q Chat session by stating your intent starting with **"Using AI-DLC, ..."**. The workflow activates automatically and guides you through the development lifecycle.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>

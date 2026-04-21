@@ -1,0 +1,148 @@
+---
+title: "Set up AI-DLC with Claude Code CLI and extension"
+description: "Install AI-DLC into your project's CLAUDE.md file so Claude Code follows the workflow in every session, using the CLI or the VS Code extension."
+---
+
+AI-DLC integrates with Claude Code through its project memory file (`CLAUDE.md`), which Claude reads automatically at the start of every session. You can place this file at the project root (recommended) or inside a `.claude/` directory. Both options place rule details in `.aidlc-rule-details/` at the project root.
+
+## Before you begin
+
+Download the latest `ai-dlc-rules-v<release-number>.zip` from the [Releases page](https://github.com/awslabs/aidlc-workflows/releases/latest) and extract it to your `Downloads` folder. The zip contains an `aidlc-rules/` folder with:
+
+- `aws-aidlc-rules/` — core AI-DLC workflow rules
+- `aws-aidlc-rule-details/` — detailed rules referenced conditionally by the core rules
+
+## Option 1: Project root CLAUDE.md (recommended)
+
+Placing `CLAUDE.md` at the project root is the most direct approach. Claude Code picks it up automatically without any additional configuration.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md ./CLAUDE.md
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\CLAUDE.md"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".\CLAUDE.md"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    ```text
+    <project-root>/
+    ├── CLAUDE.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+## Option 2: .claude directory
+
+If you prefer to keep Claude-specific files grouped together, place `CLAUDE.md` inside a `.claude/` directory.
+
+<Steps>
+  <Step title="Open a terminal in your project root">
+    Navigate to the root of the project you want to use with AI-DLC.
+  </Step>
+
+  <Step title="Run the setup commands for your OS">
+    <Tabs>
+      <Tab title="macOS / Linux">
+        ```bash
+        mkdir -p .claude
+        cp ~/Downloads/aidlc-rules/aws-aidlc-rules/core-workflow.md .claude/CLAUDE.md
+        mkdir -p .aidlc-rule-details
+        cp -R ~/Downloads/aidlc-rules/aws-aidlc-rule-details/* .aidlc-rule-details/
+        ```
+      </Tab>
+      <Tab title="Windows PowerShell">
+        ```powershell
+        New-Item -ItemType Directory -Force -Path ".claude"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".claude\CLAUDE.md"
+        New-Item -ItemType Directory -Force -Path ".aidlc-rule-details"
+        Copy-Item "$env:USERPROFILE\Downloads\aidlc-rules\aws-aidlc-rule-details\*" ".aidlc-rule-details\" -Recurse
+        ```
+      </Tab>
+      <Tab title="Windows CMD">
+        ```cmd
+        mkdir .claude
+        copy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rules\core-workflow.md" ".claude\CLAUDE.md"
+        mkdir .aidlc-rule-details
+        xcopy "%USERPROFILE%\Downloads\aidlc-rules\aws-aidlc-rule-details" ".aidlc-rule-details\" /E /I
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Confirm the directory structure">
+    ```text
+    <project-root>/
+    ├── .claude/
+    │   └── CLAUDE.md
+    └── .aidlc-rule-details/
+        ├── common/
+        ├── inception/
+        ├── construction/
+        ├── extensions/
+        └── operations/
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  If you extracted the zip to a folder other than `Downloads`, replace `~/Downloads` (macOS/Linux) or `%USERPROFILE%\Downloads` (Windows) with the actual path.
+</Tip>
+
+## Verify the setup
+
+<Steps>
+  <Step title="Start Claude Code">
+    Run `claude` in your project directory (CLI) or open the VS Code extension.
+  </Step>
+  <Step title="Check configuration">
+    Use the `/config` command to view the current configuration and confirm `CLAUDE.md` is loaded.
+  </Step>
+  <Step title="Confirm active instructions">
+    Ask Claude: **"What instructions are currently active in this project?"** Claude should describe the AI-DLC workflow.
+  </Step>
+</Steps>
+
+## Start using AI-DLC
+
+Once `CLAUDE.md` is in place, begin any Claude Code session by stating your intent starting with **"Using AI-DLC, ..."**. The workflow activates automatically.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Workflow overview" icon="map" href="/guides/workflow-overview">
+    Learn how AI-DLC's three-phase workflow adapts to your project.
+  </Card>
+  <Card title="Extensions" icon="puzzle-piece" href="/extensions/overview">
+    Layer security, testing, and custom rules on top of the core workflow.
+  </Card>
+</CardGroup>
